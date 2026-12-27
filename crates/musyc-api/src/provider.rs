@@ -30,7 +30,7 @@ pub async fn load_playlist(
         PlaylistRequest::Builtin(id) => load_builtin(id, api).await,
         PlaylistRequest::Custom(source) => match source.kind {
             // 网易歌单：复用官方直链接口。
-            Kind::NeteasePlaylist => api.playlist_tracks(&source.playlist_id, 1000, 0).await,
+            Kind::NeteasePlaylist => api.playlist_tracks_all(&source.playlist_id).await,
             // 街声分类：走本机转发（HLS → MP3）。
             Kind::StreetVoiceCat => {
                 let cat = source.cat.trim();
@@ -50,7 +50,7 @@ pub async fn load_playlist(
 async fn load_builtin(id: &str, api: &ApiClient) -> Result<Vec<Song>> {
     use musyc_core::sources::{BUILTIN_INDIE, BUILTIN_NETEASE, BUILTIN_STREETVOICE};
     match id {
-        BUILTIN_NETEASE => api.original_chart(30).await,
+        BUILTIN_NETEASE => api.original_chart(100).await,
         BUILTIN_STREETVOICE => api.streetvoice_recommend().await,
         BUILTIN_INDIE => {
             // 雀乐：目录里最新一期的歌曲，避免把十期扁平成超长队列。

@@ -71,7 +71,7 @@ impl App {
         let tx = self.tx.clone();
         tokio::spawn(async move {
             let result = api
-                .search_songs(&query, 50, 0)
+                .search_songs(&query, 30, 0)
                 .await
                 .map_err(|e| e.to_string());
             let _ = tx.send(Event::SearchSongs {
@@ -92,11 +92,11 @@ impl App {
             let result = match api.song_detail(std::slice::from_ref(&id)).await {
                 Ok(songs) if !songs.is_empty() => Ok(songs),
                 Ok(_) => api
-                    .playlist_tracks(&id, 1000, 0)
+                    .playlist_tracks_all(&id)
                     .await
                     .map_err(|e| e.to_string()),
                 Err(e) => api
-                    .playlist_tracks(&id, 1000, 0)
+                    .playlist_tracks_all(&id)
                     .await
                     .map_err(|_| e.to_string()),
             };

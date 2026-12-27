@@ -43,7 +43,7 @@ pub const BUILTIN_SOURCES: [BuiltinSource; 3] = [
     BuiltinSource {
         id: BUILTIN_NETEASE,
         name: "网易原创",
-        desc: "网易原创榜 · 网易云歌单 2884035",
+        desc: "网易原创榜 100 首 · 网易云歌单 2884035",
     },
     BuiltinSource {
         id: BUILTIN_STREETVOICE,

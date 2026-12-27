@@ -204,6 +204,11 @@ impl ApiClient {
         Ok(songs)
     }
 
+    /// 拉取歌单全部曲目（与 Android 一致，不设 1000 首上限）。
+    pub async fn playlist_tracks_all(&self, id: &str) -> Result<Vec<Song>> {
+        self.playlist_tracks(id, u32::MAX, 0).await
+    }
+
     /// 网易原创榜前 N 首（榜单 ID 2884035）。
     pub async fn original_chart(&self, limit: u32) -> Result<Vec<Song>> {
         self.playlist_tracks("2884035", limit, 0).await

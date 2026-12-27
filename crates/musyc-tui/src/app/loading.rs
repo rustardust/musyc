@@ -137,7 +137,7 @@ impl App {
         let api = self.api.clone();
         let tx = self.tx.clone();
         tokio::spawn(async move {
-            let result = api.original_chart(30).await.map_err(|e| e.to_string());
+            let result = api.original_chart(100).await.map_err(|e| e.to_string());
             let _ = tx.send(Event::NeteaseChart { seq, result });
         });
     }
@@ -167,7 +167,7 @@ impl App {
         let tx = self.tx.clone();
         tokio::spawn(async move {
             let result = api
-                .search_playlists(&query, 50)
+                .search_playlists(&query, 20)
                 .await
                 .map_err(|e| e.to_string());
             let _ = tx.send(Event::NeteasePlaylistHits { seq, query, result });
@@ -194,7 +194,7 @@ impl App {
         let tx = self.tx.clone();
         tokio::spawn(async move {
             let result = api
-                .playlist_tracks(&id, 1000, 0)
+                .playlist_tracks_all(&id)
                 .await
                 .map_err(|e| e.to_string());
             let _ = tx.send(Event::NeteaseTracks {

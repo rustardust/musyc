@@ -127,7 +127,7 @@ pub(super) async fn resolve_and_convert(
     ctx: ConvertCtx<'_>,
 ) -> std::result::Result<TagUpdate, String> {
     let ConvertClients { api, http, web } = client;
-    let netease_err = match api.search_songs(query, 15, 0).await {
+    let netease_err = match api.search_songs(query, 10, 0).await {
         Ok(candidates) => match pick_best_match(song, hint_artist, hint_title, &candidates) {
             Some(matched) => {
                 match convert_and_tag(api, http, song, &matched, ctx.source_dir, ctx.output_dir)
