@@ -16,7 +16,7 @@ musyc 的独立 Android 客户端：不依赖电脑上的 api-server，直接访
 - 播放模式：顺序 / 列表循环 / 单曲 / 随机，可在播放页切换并记忆
 - 播放队列：播放页右下角打开，点任意一首直接切歌
 - 歌词：全页歌词，LRC 当前行居中高亮 + 纯文本兜底
-- 网易云 VIP / 版权曲目：内置原生解灰（酷我、咪咕、酷狗，不依赖电脑服务），失败时回退官方 30 秒试听
+- 网易云 VIP / 版权曲目：内置原生解灰（酷我、咪咕、酷狗，不依赖电脑服务、无需看广告），失败时回退官方 30 秒试听
 - 下载：直接音频保存到 `Download/musyc`（街声是 HLS 流，暂不支持下载）
 - 定时关闭：15 / 30 / 45 / 60 / 90 分钟
 
@@ -24,7 +24,7 @@ musyc 的独立 Android 客户端：不依赖电脑上的 api-server，直接访
 
 ## 构建
 
-需要 JDK 21 与 Android SDK（platform 35、build-tools 35.0.0）。
+需要 JDK 21 与 Android SDK（platform 35；Build-Tools 34.0.0 或更新即可）。
 
 ```bash
 cd android
@@ -45,4 +45,4 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 - 仅使用各平台公开、无需登录的接口。网易云 VIP / 版权曲目会按歌名 + 歌手在其它公开音源中匹配最高码率 MP3 直链（不拉 FLAC）；都拿不到时回退官方 30 秒试听或跳过。
 - 街声播放地址是 HLS，交给 ExoPlayer 直接播放，不再像桌面端那样用 ffmpeg 转 MP3。
 - 网易云直链有时效性，播放前按需解析。
-- 原生解灰的匹配思路与接口协议参考 [UnblockNeteaseMusic/server](https://github.com/UnblockNeteaseMusic/server)（LGPL-3.0）。
+- 原生解灰的匹配思路与接口协议参考 [UnblockNeteaseMusic/server](https://github.com/UnblockNeteaseMusic/server)（LGPL-3.0）；不读取桌面 API 的 `MUSYC_UNBLOCK_*` 环境变量。
