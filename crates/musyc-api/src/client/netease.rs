@@ -82,8 +82,54 @@ impl ApiClient {
             Ok(Some(url)) => Ok(Some(url)),
             // song/url/v1 被上游 -460 风控时不要直接放弃：旧接口 song/url?id&br=
             // 返回的是标准音质（br=128010），至少能让歌放出声来。
-            Ok(None) | Err(_) => self.song_url_legacy(id).await,
+            Ok(None) => self.song_url_legacy(id).await,
+            Err(e) => match self.song_url_legacy(id).await {
+                Ok(Some(url)) => Ok(Some(url)),
+                // 旧接口也没有结果时保留 v1 的错误（例如 -460 风控），
+                // 让上层能识别并直接走解灰，而不是继续逐档重试。
+                Ok(None) | Err(_) => Err(e),
+            },
         }
+    }
+
+    /// 调用本机 api-server 的 UnblockNeteaseMusic 解灰路由。
+    /// 失败时返回可读原因，由解析器决定是否回退官方试听。
+    pub async fn unblock_url(&self, id: &str) -> Result<UnblockUrl> {
+        let v = self
+            .get_local("musyc/unblock", vec![("id", id.to_string())])
+            .await?;
+        if !v.get("ok").and_then(Value::as_bool).unwrap_or(false) {
+            let msg = v
+                .get("error")
+                .and_then(Value::as_str)
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or("解灰无可用音源");
+            return Err(Error::Api(msg.to_string()));
+        }
+        let url = v
+            .get("url")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|u| u.starts_with("http://") || u.starts_with("https://"))
+            .ok_or_else(|| Error::Api("解灰返回的播放地址无效".into()))?;
+        let format = v
+            .get("format")
+            .and_then(Value::as_str)
+            .map(|s| s.trim().trim_start_matches('.').to_ascii_lowercase())
+            .filter(|s| {
+                !s.is_empty() && s.len() <= 5 && s.chars().all(|c| c.is_ascii_alphanumeric())
+            })
+            .unwrap_or_else(|| "mp3".into());
+        Ok(UnblockUrl {
+            url: url.to_string(),
+            source: v
+                .get("source")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string(),
+            br: v.get("br").and_then(Value::as_u64).unwrap_or(0),
+            format,
+        })
     }
 
     pub async fn lyric(&self, id: &str) -> Result<RawLyric> {

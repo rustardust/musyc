@@ -17,6 +17,15 @@ pub struct SongUrl {
     pub trial: bool,
 }
 
+/// 解灰接口返回的替代音源（仅在官方直链只有试听或不可用时使用）。
+#[derive(Debug, Clone, Default)]
+pub struct UnblockUrl {
+    pub url: String,
+    pub source: String,
+    pub br: u64,
+    pub format: String,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct RawLyric {
     pub lrc: String,

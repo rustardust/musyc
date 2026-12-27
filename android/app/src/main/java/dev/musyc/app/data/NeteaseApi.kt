@@ -18,8 +18,7 @@ import javax.crypto.spec.SecretKeySpec
 /**
  * 网易云音乐 Web API（weapi）直连实现。
  *
- * 与桌面端一致：只用官方直链与官方 30 秒试听，不做任何解灰。
- * 不登录，因此会员曲目只会拿到试听片段或空地址。
+ * 不登录时会员曲目只会拿到试听片段或空地址；由 Repository 决定是否走 UnblockApi 原生解灰。
  */
 object NeteaseApi {
     private const val BASE = "https://music.163.com"
@@ -127,17 +126,30 @@ object NeteaseApi {
         out
     }
 
-    /** 返回播放地址；官方直链拿不到时返回 null（调用方跳过该曲）。 */
-    suspend fun streamUrl(id: String, level: String = "exhigh"): String? = withContext(Dispatchers.IO) {
+    /**
+     * 返回官方播放地址信息；拿不到地址时返回 null。
+     * preview=true 表示只有 30 秒试听（成员/版权限制），调用方应优先尝试原生解灰。
+     */
+    suspend fun streamUrlInfo(id: String, level: String = "exhigh"): AudioSource? = withContext(Dispatchers.IO) {
         val data = JSONObject()
             .put("ids", "[$id]")
             .put("level", level)
             .put("encodeType", "flac")
             .put("csrf_token", "")
-        val first = post("/weapi/song/enhance/player/url/v1", data)
-            .optJSONArray("data")?.optJSONObject(0)
+        val first = runCatching {
+            post("/weapi/song/enhance/player/url/v1", data)
+                .optJSONArray("data")?.optJSONObject(0)
+        }.getOrNull() ?: return@withContext null
         // 无版权时 JSON 里是 null，optString 会得到字符串 "null"，不能当可播放地址。
-        first?.optString("url").orEmpty().takeIf { it.startsWith("http") }
+        val url = first.optString("url").orEmpty()
+        if (!url.startsWith("http")) return@withContext null
+        AudioSource(
+            url = url,
+            provider = "网易云",
+            br = first.optInt("br"),
+            format = first.optString("type").ifBlank { "mp3" },
+            preview = first.optJSONObject("freeTrialInfo") != null,
+        )
     }
 
     suspend fun lyric(id: String): Lyric = withContext(Dispatchers.IO) {

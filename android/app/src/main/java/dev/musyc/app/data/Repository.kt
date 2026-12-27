@@ -38,16 +38,24 @@ object Repository {
         IndieApi.catalog().also { indieCache = it }
     }
 
-    /** 播放前解析出可播放地址。拿不到官方直链时返回 null，由调用方跳过。 */
+    /** 播放前解析出可播放地址。官方完整直链优先，VIP/版权曲目走原生解灰，失败再回退官方试听。 */
     suspend fun resolve(song: Song): Song? = withContext(Dispatchers.IO) {
         when (song.source) {
             Source.LOCAL -> song
             Source.INDIE, Source.AUDIUS, Source.CUSTOM -> song.takeIf { !it.playUrl.isNullOrBlank() }
             Source.STREETVOICE -> StreetVoiceApi.prepare(song)
-            Source.NETEASE -> NeteaseApi.streamUrl(song.id)?.let { url ->
-                song.copy(playUrl = url)
-            }
+            Source.NETEASE -> resolveNetease(song)
         }
+    }
+
+    private suspend fun resolveNetease(song: Song): Song? {
+        val official = NeteaseApi.streamUrlInfo(song.id)
+        if (official != null && !official.preview) {
+            return song.copy(playUrl = official.url)
+        }
+        val unblocked = runCatching { UnblockApi.resolve(song) }.getOrNull()
+        val chosen = unblocked ?: official?.takeIf { it.preview }
+        return chosen?.let { song.copy(playUrl = it.url) }
     }
 
     suspend fun lyric(song: Song): Lyric = withContext(Dispatchers.IO) {

@@ -15,13 +15,15 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
 用法: ./install.sh [--uninstall]
 
 环境变量:
-  PREFIX             安装前缀目录，默认 \$HOME/.local/bin
-  MUSYC_SOURCES_DIR  内置源安装目录，默认 \$HOME/.local/share/musyc/sources
+  PREFIX              安装前缀目录，默认 \$HOME/.local/bin
+  MUSYC_DATA_DIR      数据目录，默认 \$HOME/.local/share/musyc
+  MUSYC_SOURCES_DIR   内置源安装目录，默认 \$MUSYC_DATA_DIR/sources
 
 说明:
   - 从源码构建 release 版本并安装 musyc 可执行文件
   - 把仓库内置源（sources/*.toml）安装到 ~/.local/share/musyc/sources/（可用 MUSYC_SOURCES_DIR 覆盖），已有同名文件会被覆盖
-  - 不会覆盖或删除 ~/.config/musyc 与 ~/.local/share/musyc 中的数据（sources/ 除外，见上）
+  - 把 api-server 安装到 ~/.local/share/musyc/api-server/ 并安装 npm 依赖，运行时不依赖仓库目录
+  - 不会覆盖或删除 ~/.config/musyc 与 ~/.local/share/musyc 中的数据（sources/ 与 api-server/ 除外，见上）
   - --uninstall 只删除已安装的可执行文件，配置与数据需手动清理
 EOF
     exit 0
@@ -58,7 +60,8 @@ mkdir -p "$PREFIX"
 install -Dm755 "$BIN" "$PREFIX/musyc"
 
 # 内置源随包分发：复制到用户数据目录，删除源码后仍可用；同名文件直接覆盖，用户改动不会保留
-SOURCES_DEST="${MUSYC_SOURCES_DIR:-$HOME/.local/share/musyc/sources}"
+DATA_DIR="${MUSYC_DATA_DIR:-$HOME/.local/share/musyc}"
+SOURCES_DEST="${MUSYC_SOURCES_DIR:-$DATA_DIR/sources}"
 if [[ -d "$ROOT/sources" ]]; then
     if [[ "$SOURCES_DEST" -ef "$ROOT/sources" ]]; then
         info "内置源已在 $SOURCES_DEST（与仓库同一目录），跳过复制"
@@ -69,6 +72,26 @@ if [[ -d "$ROOT/sources" ]]; then
     fi
 fi
 
+API_DEST="$DATA_DIR/api-server"
+info "安装 API 服务到 $API_DEST"
+mkdir -p "$API_DEST"
+for f in index.js indie.js streetvoice.js unblock.js package.json package-lock.json start.sh stop.sh; do
+    if [[ -f "$ROOT/api-server/$f" ]]; then
+        install -Dm$( [[ "$f" == *.sh ]] && echo 755 || echo 644 ) "$ROOT/api-server/$f" "$API_DEST/$f"
+    fi
+done
+
+if command -v node >/dev/null 2>&1; then
+    info "安装 API 依赖…"
+    if command -v npm >/dev/null 2>&1; then
+        (cd "$API_DEST" && npm ci --no-audit --no-fund >/dev/null)
+    else
+        warn "未找到 npm，无法安装 API 依赖；请在 $API_DEST 中手动执行 npm ci"
+    fi
+else
+    warn "未找到 node，无法安装 API 依赖；请安装 Node.js 18+ 后在 $API_DEST 中执行 npm ci"
+fi
+
 info "完成。运行：musyc"
 case ":$PATH:" in
     *":$PREFIX:"*) ;;
@@ -76,7 +99,7 @@ case ":$PATH:" in
 esac
 
 if command -v node >/dev/null 2>&1; then
-    info "首次使用前请启动 API：$ROOT/api-server/start.sh"
+    info "首次使用或每次开机后请启动 API：$API_DEST/start.sh"
 else
-    warn "未找到 node，无法运行本机网易云 API；请安装 Node.js 18+ 后执行 api-server/start.sh"
+    warn "未找到 node，无法运行本机网易云 API；请安装 Node.js 18+ 后执行 $API_DEST/start.sh"
 fi

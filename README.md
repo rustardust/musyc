@@ -12,16 +12,16 @@
 
 **歌单可插拔。** 首页前三个在线入口不是写死的。光标停在入口上按 `s`，就能换成任意已加载的源——内置的网易原创、街声推荐、雀乐推荐，或自己写的 TOML 源。第四位固定为本地列表，第五位是最近播放。
 
-**无登录，无解灰。** 不登录任何账号，不接第三方「解灰」音源。网易云只走官方直链与官方 30 秒试听；拿不到就跳过，不绕路。
+**无登录，官方优先。** 不登录任何账号。网易云优先走官方直链；只有官方仅返回 30 秒试听或拿不到直链时，才通过本机 API 内的 UnblockNeteaseMusic 尝试替代音源，仍失败则回退官方试听。
 
-**不执着于会员歌曲。** 除了会员曲库，还有太多好歌值得被发现。会员歌听不到就不听，把注意力留给那些可以自由获取的声音。
+**不执着于会员歌曲。** 除了会员曲库，还有太多好歌值得被发现。解灰只是兜底，注意力仍留给那些可以自由获取的声音。
 
 **极简主义。** 单一首页、五个入口、一个列表。`Esc` 逐级返回，并停在上次的位置；没有多层侧栏，没有冗余面板。
 
 ## 功能
 
 - **五个入口**：网易原创 / 街声推荐 / 雀乐推荐 / 本地列表 / 最近播放，一屏直达。
-- **网易云**：官方直链播放，官方 30 秒试听；支持单曲搜索、歌单搜索、链接 / ID / M3U 打开。无法播放自动跳过。
+- **网易云**：优先官方直链；官方只有试听或不可用时，经本机 API 尝试 UnblockNeteaseMusic（默认源：酷我 / 波点 / 咪咕 / 酷狗 / B站），失败才回退官方 30 秒试听；支持单曲搜索、歌单搜索、链接 / ID / M3U 打开。无法播放自动跳过。
 - **街声 / 雀乐**：经本机 API 转发（街声 HLS → MP3，雀乐直接取 CDN MP3），带歌词。
 - **Audius**：免费开放 API，热门榜直接播放，无需登录；作为可插拔源出现在换源列表。
 - **本地音乐**：递归扫描目录，按 `歌手 - 标题` 识别；`t` 转换选中、`T` 批量补全，先查网易云，再回退 MusicBrainz 与 LRCLIB，繁体先转简再匹配。**转换副本写入独立目录，原始文件不动**。
@@ -59,7 +59,7 @@
 
 ## Android 客户端
 
-`android/` 是一个独立的 Android App（Kotlin + Jetpack Compose + Media3），不依赖电脑，直接连接三个在线源。
+`android/` 是一个独立的 Android App（Kotlin + Jetpack Compose + Media3），不依赖电脑，直接连接各在线源；网易云 VIP / 版权曲目内置原生解灰（酷我、咪咕、酷狗，失败回退官方 30 秒试听）。
 
 功能：首页三个可换绑在线槽位（网易原创 / 街声 / Audius / FMA / Jamendo 等）+ 雀乐按期 + 本地音乐 + 最近播放；在线槽位可换源并导入自定义 `.toml`；单曲与歌单搜索、打开链接 / ID / 本地文件 / M3U；全页歌词（点击播放条展开、再点收起，当前行居中）；顺序 / 列表循环 / 单曲 / 随机四种播放模式；播放队列；本地标签补全（网易匹配后写入 ID3v2.3 副本，含封面与歌词，原文件不动）；最近播放可逐条移除；下载到 `Download/musyc`；定时关闭；系统通知栏媒体控制。播放模式、播放 / 暂停、下一首与菜单（播放列表、下载、定时关闭）集中在底部播放条；点击播放条本身展开/收起歌词。
 
@@ -71,17 +71,28 @@
 ```bash
 git clone https://github.com/rustardust/musyc.git
 cd musyc
-./install.sh                 # 构建 release 并安装到 ~/.local/bin
+./install.sh                 # 构建并安装到 ~/.local/bin；同时安装 API 服务到 ~/.local/share/musyc/api-server
 
-cd api-server && npm ci && cd ..
-./api-server/start.sh        # 本机 API，默认 127.0.0.1:3000
+~/.local/share/musyc/api-server/start.sh   # 启动本机 API，默认 127.0.0.1:3000（stop.sh 停止）
 musyc
 ```
 
 需要 Linux（PipeWire / PulseAudio）、Rust 1.88+、Node.js 18+、`ffmpeg` 在 `PATH` 中。编译依赖：Fedora 装 `alsa-lib-devel pkg-config`，Debian / Ubuntu 装 `libasound2-dev pkg-config`。
 
+解灰默认开启并优先最高码率（默认不取 FLAC，避免单首歌体积过大）；如需调整，在启动 API 前设置环境变量：
+
+```bash
+# 逗号分隔；可选 qq / kugou / kuwo / bodian / migu / joox / bilibili / bilivideo / pyncmd / ytdlp / youtube / youtubedl
+MUSYC_UNBLOCK_SOURCES=kuwo,bodian,migu,kugou,bilibili \
+  ~/.local/share/musyc/api-server/start.sh
+
+# 允许无损 FLAC（体积明显更大）；或调整解灰超时（默认 12000 毫秒，上限 20000）
+MUSYC_UNBLOCK_FLAC=1 MUSYC_UNBLOCK_TIMEOUT_MS=12000 \
+  ~/.local/share/musyc/api-server/start.sh
+```
+
 ## 版权
 
 本软件只是播放器，不拥有、不存储、不分发任何音乐作品。网络音频仅限个人试听：试听缓存与下载文件请在 **24 小时内删除**，禁止传播或商用。因使用本软件产生的版权纠纷由使用者自行承担。
 
-版权所有 © 2026 rustardust，以 GPL-3.0-or-later 发布，见 [LICENSE](LICENSE)。接口能力来自 [netease-cloud-music-api-alger](https://github.com/algerkong/netease-cloud-music-api)，交互灵感来自 [go-musicfox](https://github.com/go-musicfox/go-musicfox) 与 [AlgerMusicPlayer](https://github.com/algerkong/AlgerMusicPlayer)。
+版权所有 © 2026 rustardust，以 GPL-3.0-or-later 发布，见 [LICENSE](LICENSE)。接口能力来自 [netease-cloud-music-api-alger](https://github.com/algerkong/netease-cloud-music-api)，解灰能力来自 [UnblockNeteaseMusic/server](https://github.com/UnblockNeteaseMusic/server)（LGPL-3.0），交互灵感来自 [go-musicfox](https://github.com/go-musicfox/go-musicfox) 与 [AlgerMusicPlayer](https://github.com/algerkong/AlgerMusicPlayer)。

@@ -24,6 +24,14 @@ data class Song(
     val key: String get() = "${source.name.lowercase()}:$id"
 }
 
+data class AudioSource(
+    val url: String,
+    val provider: String = "网易云",
+    val br: Int = 0,
+    val format: String = "mp3",
+    val preview: Boolean = false,
+)
+
 data class Playlist(
     val id: String,
     val title: String,

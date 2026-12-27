@@ -14,8 +14,8 @@ android {
         applicationId = "dev.musyc.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
-        versionName = "0.4.5"
+        versionCode = 11
+        versionName = "0.4.7"
     }
 
     val keystoreProps = Properties().apply {

@@ -1,4 +1,5 @@
-//! 音源解析：网易云只使用官方直链与 30 秒试听，雀乐 / 街声使用各自 CDN。
+//! 音源解析：网易云优先官方直链，仅拿不到直链或只有 30 秒试听时
+//! 回退本机 API 的 UnblockNeteaseMusic 解灰；雀乐 / 街声使用各自 CDN。
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -46,7 +47,8 @@ impl Resolver {
         }
     }
 
-    /// 解析播放地址。网易云拿不到官方直链时只回退试听，不再尝试任何解灰音源。
+    /// 解析播放地址。网易云优先官方直链；拿不到直链或只有试听时
+    /// 尝试解灰，解灰也失败则保留官方试听作为最后兜底。
     pub async fn resolve(&self, song: &Song, quality: Quality) -> Result<ResolvedSource> {
         let cache_key = format!("{}:{}", song.key(), quality.level());
         if let Some(source) = self.cached(&cache_key).await {
@@ -181,11 +183,44 @@ impl Resolver {
                     if trial.is_none() {
                         trial = Some(source);
                     }
+                    // 官方已经只给试听，降档也只会继续给试听，直接去解灰。
+                    break;
                 }
                 Ok(None) => errors.push(format!("官方直链 {} 为空", q.level())),
-                Err(e) => errors.push(format!("官方直链 {} 失败: {e}", q.level())),
+                Err(e) => {
+                    let risk_control = e.to_string().contains("-460");
+                    errors.push(format!("官方直链 {} 失败: {e}", q.level()));
+                    // -460 是账号/IP 级风控，换档位也一样，直接走解灰。
+                    if risk_control {
+                        break;
+                    }
+                }
             }
             level = q.downgrade();
+        }
+
+        // 官方直链只有试听或全部失败时，尝试本机 UnblockNeteaseMusic。
+        match self.api.unblock_url(&song.id).await {
+            Ok(u) => {
+                let label = unblock_source_label(&u.source);
+                let source = ResolvedSource {
+                    url: u.url,
+                    provider: if label.is_empty() {
+                        "解灰".into()
+                    } else {
+                        format!("解灰·{label}")
+                    },
+                    br: u.br,
+                    format: u.format,
+                    preview: false,
+                    duration_ms: None,
+                    album: None,
+                    cover_url: None,
+                };
+                self.remember(&cache_key, &source).await;
+                return Ok(source);
+            }
+            Err(e) => errors.push(format!("解灰不可用: {e}")),
         }
 
         if let Some(trial) = trial {
@@ -224,5 +259,20 @@ impl Resolver {
                 at: Instant::now(),
             },
         );
+    }
+}
+
+fn unblock_source_label(source: &str) -> &str {
+    match source {
+        "kuwo" => "酷我",
+        "bodian" => "波点",
+        "migu" => "咪咕",
+        "kugou" => "酷狗",
+        "bilibili" | "bilivideo" => "B站",
+        "qq" => "QQ音乐",
+        "joox" => "JOOX",
+        "youtube" | "ytdlp" | "youtubedl" => "YouTube",
+        "pyncmd" => "GD音乐台",
+        other => other,
     }
 }

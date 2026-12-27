@@ -11,6 +11,7 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@unblockneteasemusic/server": "^0.30.0",
     "netease-cloud-music-api-alger": "^4.32.0"
   }
 }

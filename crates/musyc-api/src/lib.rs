@@ -8,7 +8,7 @@ pub mod provider;
 pub mod resolver;
 pub mod source_loader;
 
-pub use client::{ApiClient, RawLyric, SongUrl, StreetVoiceDetail};
+pub use client::{ApiClient, RawLyric, SongUrl, StreetVoiceDetail, UnblockUrl};
 pub use dto::IndiePlaylist;
 pub use provider::{PlaylistRequest, load_playlist};
 pub use resolver::{ResolvedSource, Resolver};

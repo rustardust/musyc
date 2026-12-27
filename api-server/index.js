@@ -27,8 +27,9 @@ async function start() {
   // 路由自身会收到前面注册的 apicache 中间件影响；调用方需要带
   // x-apicache-bypass 头，避免不同歌曲共用同一个缓存键。
   app.get('/musyc/health', (_req, res) => {
-    res.json({ ok: true, catalog: true, stream: true });
+    res.json({ ok: true, catalog: true, stream: true, unblock: true });
   });
+  app.get('/musyc/unblock', require('./unblock').handleUnblock);
   app.get('/musyc/catalog/indie', require('./indie'));
   const streetvoice = require('./streetvoice');
   // 具体列表路由必须放在 :id 之前，否则 realtime / recommend 会被当成 ID。
