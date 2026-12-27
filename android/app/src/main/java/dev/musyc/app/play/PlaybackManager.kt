@@ -33,7 +33,7 @@ import kotlinx.coroutines.withContext
 
 enum class PlayMode(val label: String) {
     Sequential("顺序"),
-    ListLoop("列表循环"),
+    ListLoop("循环"),
     Single("单曲"),
     Shuffle("随机"),
 }

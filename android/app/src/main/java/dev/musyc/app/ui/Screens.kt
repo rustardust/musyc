@@ -20,10 +20,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -60,6 +64,7 @@ fun SongsScreen(
     playingKey: String?,
     canTag: Boolean = false,
     tagging: TagProgress? = null,
+    onAddToSource: (() -> Unit)? = null,
     onBack: () -> Unit,
     onPlay: (Int) -> Unit,
     onRefresh: () -> Unit = {},
@@ -101,6 +106,19 @@ fun SongsScreen(
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
+                }
+                if (onAddToSource != null) {
+                    IconButton(
+                        onClick = onAddToSource,
+                        modifier = Modifier.size(38.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = "添加到歌单源",
+                            tint = Amber,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
                 }
             },
         )
@@ -203,13 +221,15 @@ fun SearchScreen(
     state: SearchUiState,
     playingKey: String?,
     onBack: () -> Unit,
-    onQuery: (String) -> Unit,
+    onSearch: (String, SearchMode) -> Unit,
     onPlay: (Int) -> Unit,
     onOpenPlaylist: (Int) -> Unit,
     deck: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var text by remember { mutableStateOf(state.query) }
+    var menuOpen by remember { mutableStateOf(false) }
+    val mode = state.mode
     Column(modifier.fillMaxSize()) {
         RetroTopBar(
             title = "搜索",
@@ -217,52 +237,115 @@ fun SearchScreen(
             onBack = onBack,
         )
         deck()
-        OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 4.dp),
-            placeholder = { Text("搜索歌曲、歌手或歌单", color = Muted, fontSize = 13.sp) },
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.Search,
-                    contentDescription = null,
-                    tint = Muted,
-                    modifier = Modifier.size(19.dp),
-                )
-            },
-            trailingIcon = {
-                IconButton(onClick = { onQuery(text.trim()) }) {
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box {
+                Row(
+                    modifier = Modifier
+                        .height(54.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF151617))
+                        .border(1.dp, Color(0xFF454641), RoundedCornerShape(12.dp))
+                        .clickable { menuOpen = true }
+                        .padding(horizontal = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
-                        text = "搜索",
-                        color = Amber,
-                        fontSize = 12.sp,
+                        text = mode.label,
+                        color = Paper,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
+                    Icon(
+                        imageVector = Icons.Default.ArrowDropDown,
+                        contentDescription = "搜索类型",
+                        tint = Amber,
+                        modifier = Modifier.size(19.dp),
+                    )
                 }
-            },
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color(0xFF151617),
-                unfocusedContainerColor = Color(0xFF151617),
-                focusedBorderColor = Amber,
-                unfocusedBorderColor = Color(0xFF454641),
-                cursorColor = Amber,
-                focusedTextColor = Paper,
-                unfocusedTextColor = Paper,
-                focusedPlaceholderColor = Muted,
-                unfocusedPlaceholderColor = Muted,
-                focusedLeadingIconColor = Muted,
-                unfocusedLeadingIconColor = Muted,
-                focusedTrailingIconColor = Amber,
-                unfocusedTrailingIconColor = Amber,
-            ),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { onQuery(text.trim()) }),
-        )
-        val empty = state.results.isEmpty() && state.playlists.isEmpty()
+                DropdownMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                    modifier = Modifier
+                        .background(Color(0xFF151617), RoundedCornerShape(9.dp))
+                        .border(1.dp, Color(0xFF3B3C39), RoundedCornerShape(9.dp)),
+                    containerColor = Color(0xFF151617),
+                    shape = RoundedCornerShape(9.dp),
+                ) {
+                    SearchMode.entries.forEach { item ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = item.label,
+                                    color = if (item == mode) Amber else Paper,
+                                    fontSize = 13.sp,
+                                    fontWeight = if (item == mode) FontWeight.SemiBold else FontWeight.Normal,
+                                )
+                            },
+                            onClick = {
+                                menuOpen = false
+                                onSearch(text.trim(), item)
+                            },
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                modifier = Modifier.weight(1f),
+                placeholder = {
+                    Text(
+                        text = if (mode == SearchMode.SONGS) "搜索歌曲、歌手" else "搜索歌单",
+                        color = Muted,
+                        fontSize = 13.sp,
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = null,
+                        tint = Muted,
+                        modifier = Modifier.size(19.dp),
+                    )
+                },
+                trailingIcon = {
+                    IconButton(onClick = { onSearch(text.trim(), mode) }) {
+                        Text(
+                            text = "搜索",
+                            color = Amber,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = Color(0xFF151617),
+                    unfocusedContainerColor = Color(0xFF151617),
+                    focusedBorderColor = Amber,
+                    unfocusedBorderColor = Color(0xFF454641),
+                    cursorColor = Amber,
+                    focusedTextColor = Paper,
+                    unfocusedTextColor = Paper,
+                    focusedPlaceholderColor = Muted,
+                    unfocusedPlaceholderColor = Muted,
+                    focusedLeadingIconColor = Muted,
+                    unfocusedLeadingIconColor = Muted,
+                    focusedTrailingIconColor = Amber,
+                    unfocusedTrailingIconColor = Amber,
+                ),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { onSearch(text.trim(), mode) }),
+            )
+        }
+        val empty = if (mode == SearchMode.SONGS) state.results.isEmpty() else state.playlists.isEmpty()
         when {
             state.loading && empty -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 RetroLoading(text = "SEARCHING")
@@ -286,9 +369,10 @@ fun SearchScreen(
                 contentAlignment = Alignment.TopCenter,
             ) {
                 RetroEmptyState(
-                    title = if (state.query.isBlank()) "搜索音乐" else "没有找到相关内容",
+                    title = if (state.query.isBlank()) "搜索${mode.label}" else "没有找到相关${mode.label}",
                     message = if (state.query.isBlank()) {
-                        "输入歌曲、歌手或歌单关键词，回车开始搜索。"
+                        if (mode == SearchMode.SONGS) "输入歌曲、歌手关键词，回车开始搜索。"
+                        else "输入歌单关键词，回车开始搜索。"
                     } else {
                         "换个关键词，或检查网络后再试。"
                     },
@@ -302,7 +386,7 @@ fun SearchScreen(
                 if (state.loading) {
                     item(key = "searching") { RetroLoading(text = "SEARCHING") }
                 }
-                if (state.results.isNotEmpty()) {
+                if (mode == SearchMode.SONGS && state.results.isNotEmpty()) {
                     item(key = "songs-header") {
                         SectionLabel(text = "单曲", trailing = "${state.results.size} TRACKS")
                     }
@@ -310,7 +394,7 @@ fun SearchScreen(
                         SongRow(song, index, playing = song.key == playingKey, onClick = { onPlay(index) })
                     }
                 }
-                if (state.playlists.isNotEmpty()) {
+                if (mode == SearchMode.PLAYLISTS && state.playlists.isNotEmpty()) {
                     item(key = "playlists-header") {
                         SectionLabel(text = "歌单", trailing = "${state.playlists.size} PLAYLISTS")
                     }

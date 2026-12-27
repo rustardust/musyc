@@ -74,9 +74,9 @@
 
 ### 安装与更新
 
-- **安装包**：从 [Releases](https://github.com/rustardust/musyc/releases/latest) 下载最新 APK（当前发布为 `musyc-0.5.4.apk`），在手机上允许「安装未知来源应用」后安装。0.4.7 起更换了签名密钥，如已安装 0.4.5 需先卸载旧版再安装。
+- **安装包**：从 [Releases](https://github.com/rustardust/musyc/releases/latest) 下载最新 APK（当前发布为 `musyc-0.5.5.apk`），在手机上允许「安装未知来源应用」后安装。0.4.7 起更换了签名密钥，如已安装 0.4.5 需先卸载旧版再安装。
 - **启动自动检测更新**：每次启动 App 时会在后台请求 GitHub Releases 最新版本并与当前版本比较；若有新版本，弹出「发现新版本」对话框展示更新说明，点「下载更新」用浏览器打开最新 APK 下载地址，点「稍后」关闭。没有新版本、没有网络或请求失败时会静默跳过，不影响启动与使用；也可以随时从上方 Releases 页面手动下载安装。
-- **自行构建**：运行 `cd android && ./gradlew :app:assembleDebug`，需要 JDK 21 和 Android SDK（platform 35）；先在 `android/local.properties` 配置 `sdk.dir`。产物在 `android/app/build/outputs/apk/debug/app-debug.apk`。当前版本为 `0.5.4`（含原生解灰）。
+- **自行构建**：运行 `cd android && ./gradlew :app:assembleDebug`，需要 JDK 21 和 Android SDK（platform 35）；先在 `android/local.properties` 配置 `sdk.dir`。产物在 `android/app/build/outputs/apk/debug/app-debug.apk`。当前版本为 `0.5.5`（含原生解灰）。
 
 ### 基本操作
 

@@ -86,14 +86,14 @@ private fun BrandRow(
             .padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TapeMark(modifier = Modifier.size(31.dp), color = Amber)
-        Spacer(Modifier.width(10.dp))
+        TapeMark(modifier = Modifier.size(27.dp), color = Amber)
+        Spacer(Modifier.width(9.dp))
         Text(
-            text = "MUSYC",
+            text = "M u s y c",
             color = Paper,
             fontWeight = FontWeight.Black,
-            fontSize = 31.sp,
-            letterSpacing = (-0.8).sp,
+            fontSize = 22.sp,
+            letterSpacing = 0.sp,
         )
         Spacer(Modifier.weight(1f))
         TextButton(
@@ -130,30 +130,31 @@ private fun CollectionContent(
     modifier: Modifier = Modifier,
 ) {
     val trailing = if (playing) "PLAYING" else "SOURCES"
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
-        item(key = "collection") {
-            CollectionHeader(
-                text = "歌单收藏 · ${slots.size}",
-                trailing = trailing,
-                actions = {
-                    HeaderActionButton(text = "歌单源", accent = true, onClick = onManageSources)
-                },
-                modifier = Modifier.padding(top = 8.dp),
-            )
-        }
-        item(key = "slots-top-space") {
-            Spacer(Modifier.height(4.dp))
-        }
-        itemsIndexed(slots, key = { index, _ -> "slot-$index" }) { index, slot ->
-            SlotCard(
-                number = index + 1,
-                slot = slot,
-                onClick = { onOpen(slot) },
-            )
+    Column(modifier = modifier.fillMaxSize()) {
+        // 歌单源入口固定在滚动列表上方，滑动歌单源时保持不动。
+        CollectionHeader(
+            text = "",
+            trailing = trailing,
+            actions = {
+                HeaderActionButton(text = "歌单源", accent = true, onClick = onManageSources)
+            },
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        Spacer(Modifier.height(4.dp))
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            contentPadding = PaddingValues(bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            itemsIndexed(slots, key = { index, _ -> "slot-$index" }) { index, slot ->
+                SlotCard(
+                    number = index + 1,
+                    slot = slot,
+                    onClick = { onOpen(slot) },
+                )
+            }
         }
     }
 }
@@ -191,7 +192,7 @@ private fun SlotCard(number: Int, slot: HomeSlot, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+            .padding(horizontal = 12.dp, vertical = 0.dp),
     ) {
         Row(
             modifier = Modifier

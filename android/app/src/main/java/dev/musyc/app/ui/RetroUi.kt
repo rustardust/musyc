@@ -673,7 +673,7 @@ fun RetroTopBar(
                 color = Paper,
                 fontFamily = titleFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 22.sp,
+                fontSize = 15.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -826,14 +826,16 @@ fun CollectionHeader(
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = text,
-            color = Paper,
-            fontFamily = PixelFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 20.sp,
-            maxLines = 1,
-        )
+        if (text.isNotBlank()) {
+            Text(
+                text = text,
+                color = Paper,
+                fontFamily = PixelFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp,
+                maxLines = 1,
+            )
+        }
         Spacer(Modifier.weight(1f))
         if (actions != null) {
             actions()

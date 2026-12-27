@@ -25,7 +25,6 @@ import dev.musyc.app.data.UpdateChecker
 import dev.musyc.app.data.UpdateInfo
 import dev.musyc.app.play.PlaybackManager
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -76,10 +75,17 @@ data class SongsUiState(
     val songs: List<Song> = emptyList(),
     val loading: Boolean = false,
     val error: String? = null,
+    val neteasePlaylist: Playlist? = null,
 )
+
+enum class SearchMode(val label: String) {
+    SONGS("歌曲"),
+    PLAYLISTS("歌单"),
+}
 
 data class SearchUiState(
     val query: String = "",
+    val mode: SearchMode = SearchMode.SONGS,
     val loading: Boolean = false,
     val results: List<Song> = emptyList(),
     val playlists: List<Playlist> = emptyList(),
@@ -138,6 +144,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val messages = _messages.asSharedFlow()
+
+    private var cachedLocal: List<Song>? = null
+    private val _localScanning = MutableStateFlow(false)
+    val localScanning = _localScanning.asStateFlow()
 
     private val _update = MutableStateFlow<UpdateInfo?>(null)
     val update = _update.asStateFlow()
@@ -211,7 +221,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun openLocalTab() {
         val cur = current()
         if (cur is Screen.Local || (cur is Screen.Songs && cur.source == SongsSource.LOCAL)) return
-        _stack.value = listOf(Screen.Home, Screen.Local)
+        val cached = cachedLocal
+        if (cached != null) {
+            _songs.value = SongsUiState(title = "本地音乐", subtitle = "${cached.size} 首", songs = cached)
+            _stack.value = listOf(Screen.Home, Screen.Songs("本地音乐", "${cached.size} 首", SongsSource.LOCAL))
+        } else {
+            _stack.value = listOf(Screen.Home, Screen.Local)
+        }
     }
 
     fun openRecentTab() {
@@ -389,7 +405,34 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         LocalMusic.scan(context)
     }
 
+    fun localCache(): List<Song>? = cachedLocal
+
+    fun cacheLocal(songs: List<Song>) {
+        cachedLocal = songs
+    }
+
+    /** 启动时后台扫描一次；手动扫描/刷新时 openIfLocal=true。 */
+    fun startLocalScan(context: Context, openIfLocal: Boolean = true) {
+        if (_localScanning.value) return
+        _localScanning.value = true
+        viewModelScope.launch {
+            runCatching { scanLocal(context) }
+                .onSuccess { songs ->
+                    cachedLocal = songs
+                    val cur = current()
+                    if (openIfLocal || cur is Screen.Local ||
+                        (cur is Screen.Songs && cur.source == SongsSource.LOCAL)
+                    ) {
+                        showLocal(songs)
+                    }
+                }
+                .onFailure { _messages.tryEmit("扫描失败") }
+            _localScanning.value = false
+        }
+    }
+
     fun showLocal(songs: List<Song>) {
+        cachedLocal = songs
         _songs.value = SongsUiState(title = "本地音乐", subtitle = "${songs.size} 首", songs = songs)
         val target = Screen.Songs("本地音乐", "${songs.size} 首", SongsSource.LOCAL)
         _stack.update { stack ->
@@ -418,6 +461,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 SongsSource.ONLINE -> currentDef?.let { openOnline(it) }
                 SongsSource.LOCAL -> viewModelScope.launch {
                     val list = runCatching { scanLocal(context) }.getOrDefault(emptyList())
+                    cachedLocal = list
                     _songs.update { it.copy(songs = list, subtitle = "${list.size} 首") }
                     _messages.tryEmit("已刷新")
                 }
@@ -444,31 +488,46 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- 搜索 ----------
 
-    fun search(query: String) {
-        _search.value = _search.value.copy(query = query)
+    private var searchJob: kotlinx.coroutines.Job? = null
+
+    fun search(query: String, mode: SearchMode = _search.value.mode) {
+        searchJob?.cancel()
         if (query.isBlank()) {
-            _search.value = SearchUiState()
+            _search.value = SearchUiState(mode = mode)
             return
         }
-        viewModelScope.launch {
-            _search.value = _search.value.copy(loading = true, error = null)
-            val songs = async { runCatching { NeteaseApi.searchSongs(query) } }
-            val playlists = async { runCatching { NeteaseApi.searchPlaylists(query) } }
-            val songResult = songs.await()
-            val listResult = playlists.await()
-            val error = songResult.exceptionOrNull() ?: listResult.exceptionOrNull()
+        _search.value = SearchUiState(query = query, mode = mode, loading = true)
+        searchJob = viewModelScope.launch {
+            var songs: List<Song> = emptyList()
+            var playlists: List<Playlist> = emptyList()
+            var error: String? = null
+            if (mode == SearchMode.SONGS) {
+                val result = runCatching { NeteaseApi.searchSongs(query, 50) }
+                songs = result.getOrDefault(emptyList())
+                error = result.exceptionOrNull()?.let(::friendly)
+            } else {
+                val result = runCatching { NeteaseApi.searchPlaylists(query, 50) }
+                playlists = result.getOrDefault(emptyList())
+                error = result.exceptionOrNull()?.let(::friendly)
+            }
             _search.value = SearchUiState(
                 query = query,
-                results = songResult.getOrDefault(emptyList()),
-                playlists = listResult.getOrDefault(emptyList()),
-                error = error?.let(::friendly),
+                mode = mode,
+                results = songs,
+                playlists = playlists,
+                error = error,
             )
         }
     }
 
     /** 打开搜索到的网易云歌单，拉取全部曲目后进入歌曲页。 */
     fun openPlaylist(playlist: Playlist) {
-        _songs.value = SongsUiState(title = playlist.title, subtitle = playlist.subtitle, loading = true)
+        _songs.value = SongsUiState(
+            title = playlist.title,
+            subtitle = playlist.subtitle,
+            loading = true,
+            neteasePlaylist = playlist,
+        )
         push(Screen.Songs(playlist.title, playlist.subtitle, SongsSource.NETEASE_PLAYLIST))
         viewModelScope.launch {
             runCatching { NeteaseApi.playlistSongs(playlist.id) }
@@ -493,10 +552,30 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val playlist = raw.contains("playlist") || raw.contains("歌单")
         viewModelScope.launch {
             if (playlist) {
-                _songs.value = SongsUiState(title = "网易歌单", subtitle = id, loading = true)
-                push(Screen.Songs("网易歌单", id, SongsSource.NETEASE_PLAYLIST))
+                val placeholder = Playlist(id = id, title = "网易歌单", subtitle = id)
+                _songs.value = SongsUiState(
+                    title = placeholder.title,
+                    subtitle = placeholder.subtitle,
+                    loading = true,
+                    neteasePlaylist = placeholder,
+                )
+                push(Screen.Songs(placeholder.title, placeholder.subtitle, SongsSource.NETEASE_PLAYLIST))
+                val info = runCatching { NeteaseApi.playlistInfo(id) }.getOrNull()
+                val resolved = info ?: placeholder
+                if (info != null && current() is Screen.Songs) {
+                    _songs.update { it.copy(title = info.title, subtitle = info.subtitle.ifBlank { info.id }, neteasePlaylist = info) }
+                }
                 runCatching { NeteaseApi.playlistSongs(id) }
-                    .onSuccess { _songs.update { s -> s.copy(songs = it, loading = false, subtitle = "${it.size} 首") } }
+                    .onSuccess { list ->
+                        _songs.update { s ->
+                            s.copy(
+                                songs = list,
+                                loading = false,
+                                subtitle = info?.subtitle?.ifBlank { null } ?: "${list.size} 首",
+                                neteasePlaylist = resolved.copy(subtitle = info?.subtitle?.ifBlank { null } ?: "${list.size} 首"),
+                            )
+                        }
+                    }
                     .onFailure { e -> _songs.update { s -> s.copy(loading = false, error = friendly(e)) } }
             } else {
                 val list = runCatching { NeteaseApi.songDetail(listOf(id)) }.getOrDefault(emptyList())
@@ -508,6 +587,32 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
         }
+    }
+
+    /** 将当前打开的网易云歌单加入「歌单源」，首页会作为一个在线歌单源展示。 */
+    fun addPlaylistSource(playlist: Playlist? = _songs.value.neteasePlaylist) {
+        val p = playlist ?: return
+        if (p.id.isBlank()) return
+        val existing = SourceCatalog.all(_customSources.value).firstOrNull {
+            it.type == SourceType.NETEASE_PLAYLIST && it.playlistId == p.id
+        }
+        if (existing != null) {
+            _messages.tryEmit("已在歌单源")
+            return
+        }
+        val creator = p.subtitle.substringAfter(" · ", "").trim()
+        val def = SourceDef(
+            id = "netease-playlist-${p.id}",
+            name = p.title.ifBlank { "网易歌单" },
+            desc = if (creator.isNotBlank()) "网易云歌单 · $creator" else "网易云歌单",
+            type = SourceType.NETEASE_PLAYLIST,
+            playlistId = p.id,
+            custom = true,
+        )
+        sourceStore.addCustom(def)
+        _customSources.value = sourceStore.custom()
+        rebuildHomeAndLoad()
+        _messages.tryEmit("已添加到歌单源")
     }
 
     /** 直接播放一条可访问的音频地址（M3U / 打开链接里的 http 条目）。 */
@@ -610,6 +715,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             _messages.tryEmit("补全完成：成功 $ok 失败 $fail")
             if ((current() as? Screen.Songs)?.source == SongsSource.LOCAL) {
                 val list = runCatching { scanLocal(context) }.getOrNull() ?: return@launch
+                cachedLocal = list
                 _songs.update { it.copy(songs = list, subtitle = "${list.size} 首") }
             }
         }

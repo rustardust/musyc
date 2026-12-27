@@ -87,6 +87,24 @@ object NeteaseApi {
         }
     }
 
+    suspend fun playlistInfo(id: String): Playlist? = withContext(Dispatchers.IO) {
+        val detail = get(BASE + "/api/v6/playlist/detail?id=" + id)
+        val o = detail.optJSONObject("playlist") ?: return@withContext null
+        val name = o.optString("name").ifBlank { return@withContext null }
+        val count = o.optInt("trackCount")
+        val creator = o.optJSONObject("creator")?.optString("nickname").orEmpty()
+        val subtitle = listOfNotNull(
+            "${count} 首".takeIf { count > 0 },
+            creator.takeIf { it.isNotBlank() },
+        ).joinToString(" · ")
+        Playlist(
+            id = id,
+            title = name,
+            subtitle = subtitle,
+            coverUrl = o.optString("coverImgUrl").takeIf { it.startsWith("http") },
+        )
+    }
+
     /** 歌单详情只回前 10 首和完整 trackIds，再按 id 批量补全。 */
     suspend fun playlistSongs(id: String): List<Song> = withContext(Dispatchers.IO) {
         val detail = get(BASE + "/api/v6/playlist/detail?id=" + id)

@@ -20,9 +20,9 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -81,11 +81,11 @@ fun MusycRoot(vm: AppViewModel) {
     val tagging by vm.tagging.collectAsState()
     val customSources by vm.customSources.collectAsState()
     val update by vm.update.collectAsState()
+    val scanning by vm.localScanning.collectAsState()
 
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var scanning by remember { mutableStateOf(false) }
     var sleepOpen by remember { mutableStateOf(false) }
     var queueOpen by remember { mutableStateOf(false) }
     var linkOpen by remember { mutableStateOf(false) }
@@ -112,29 +112,38 @@ fun MusycRoot(vm: AppViewModel) {
     fun hasAudioPermission(): Boolean =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
-    fun startScan() {
-        if (scanning) return
-        scanning = true
-        scope.launch {
-            runCatching { vm.scanLocal(context) }
-                .onSuccess { vm.showLocal(it) }
-                .onFailure { vm.toast("扫描失败") }
-            scanning = false
-        }
-    }
-
     val requestPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        if (granted) startScan() else vm.toast("需要音频权限")
+        if (granted) {
+            val cur = vm.current()
+            val open = cur is Screen.Local || (cur is Screen.Songs && cur.source == SongsSource.LOCAL)
+            vm.startLocalScan(context, openIfLocal = open)
+        } else {
+            vm.toast("需要音频权限")
+        }
     }
 
     fun requestLocalScan() {
-        if (hasAudioPermission()) startScan() else requestPermission.launch(permission)
+        if (hasAudioPermission()) {
+            vm.startLocalScan(context, openIfLocal = true)
+        } else {
+            requestPermission.launch(permission)
+        }
     }
 
+    // 本地库只在应用启动时后台扫描一次；底部栏「本地」直接使用缓存结果。
+    LaunchedEffect(Unit) {
+        if (hasAudioPermission() && vm.localCache() == null && !vm.localScanning.value) {
+            vm.startLocalScan(context, openIfLocal = false)
+        }
+    }
+    var askedAudio by remember { mutableStateOf(false) }
     LaunchedEffect(current) {
-        if (current is Screen.Local && !scanning) requestLocalScan()
+        if (current is Screen.Local && vm.localCache() == null && !vm.localScanning.value && !askedAudio) {
+            askedAudio = true
+            requestLocalScan()
+        }
     }
 
     val importToml = rememberLauncherForActivityResult(
@@ -171,7 +180,7 @@ fun MusycRoot(vm: AppViewModel) {
     val deck: @Composable () -> Unit = {
         PlayerPanel(
             state = player,
-            onOpenLyrics = vm::openLyrics,
+            onOpenLyrics = vm::toggleLyrics,
             onPrevious = { PlaybackManager.previous() },
             onMode = { PlaybackManager.cycleMode() },
             onToggle = { PlaybackManager.toggle() },
@@ -218,7 +227,7 @@ fun MusycRoot(vm: AppViewModel) {
             modifier = Modifier.fillMaxSize(),
             containerColor = Color.Transparent,
             // 所有页面固定显示底部导航栏；顶部安全区由各页 RetroTopBar / 首页品牌栏处理。
-            contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
+            contentWindowInsets = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom),
             snackbarHost = {
                 SnackbarHost(snackbar) { data ->
                     Snackbar(
@@ -260,7 +269,7 @@ fun MusycRoot(vm: AppViewModel) {
                         state = search,
                         playingKey = player.song?.key,
                         onBack = { vm.back() },
-                        onQuery = vm::search,
+                        onSearch = vm::search,
                         onPlay = { index -> vm.play(search.results, index) },
                         onOpenPlaylist = { index -> search.playlists.getOrNull(index)?.let(vm::openPlaylist) },
                         deck = deck,
@@ -288,6 +297,11 @@ fun MusycRoot(vm: AppViewModel) {
                             playingKey = player.song?.key,
                             canTag = local,
                             tagging = if (local) tagging else null,
+                            onAddToSource = if (screen.source == SongsSource.NETEASE_PLAYLIST) {
+                                { vm.addPlaylistSource() }
+                            } else {
+                                null
+                            },
                             onBack = { vm.back() },
                             onPlay = { index -> vm.play(songs.songs, index) },
                             onRefresh = { vm.refreshCurrent(context) },
