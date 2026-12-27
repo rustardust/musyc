@@ -7,8 +7,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,20 +18,12 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Radio
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -55,7 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -69,11 +58,10 @@ import dev.musyc.app.ui.theme.Muted
 import dev.musyc.app.ui.theme.Paper
 import dev.musyc.app.ui.theme.ScreenBottom
 import dev.musyc.app.ui.theme.ScreenTop
+import dev.musyc.app.ui.theme.PixelFontFamily
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-private enum class RootTab { Home, Search, Indie, Local }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,7 +76,6 @@ fun MusycRoot(vm: AppViewModel) {
     val lyricsLoading by vm.lyricsLoading.collectAsState()
     val download by vm.download.collectAsState()
     val tagging by vm.tagging.collectAsState()
-    val pickerSlot by vm.pickerSlot.collectAsState()
     val customSources by vm.customSources.collectAsState()
 
     val snackbar = remember { SnackbarHostState() }
@@ -98,6 +85,7 @@ fun MusycRoot(vm: AppViewModel) {
     var sleepOpen by remember { mutableStateOf(false) }
     var queueOpen by remember { mutableStateOf(false) }
     var linkOpen by remember { mutableStateOf(false) }
+    var sourceManageOpen by remember { mutableStateOf(false) }
     var linkText by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
@@ -111,14 +99,6 @@ fun MusycRoot(vm: AppViewModel) {
     }
 
     val current = stack.lastOrNull() ?: Screen.Home
-    val selectedTab = when (val screen = current) {
-        Screen.Home -> RootTab.Home
-        Screen.Search -> RootTab.Search
-        Screen.Indie -> RootTab.Indie
-        Screen.Local -> RootTab.Local
-        is Screen.Songs -> if (screen.source == SongsSource.LOCAL) RootTab.Local else RootTab.Home
-        else -> null
-    }
 
     val permission = if (Build.VERSION.SDK_INT >= 33) {
         Manifest.permission.READ_MEDIA_AUDIO
@@ -147,28 +127,6 @@ fun MusycRoot(vm: AppViewModel) {
 
     fun requestLocalScan() {
         if (hasAudioPermission()) startScan() else requestPermission.launch(permission)
-    }
-
-    fun selectTab(tab: RootTab) {
-        when (tab) {
-            RootTab.Home -> vm.popToHome()
-            RootTab.Search -> if (current !is Screen.Search) {
-                vm.popToHome()
-                vm.push(Screen.Search)
-            }
-            RootTab.Indie -> if (current !is Screen.Indie) {
-                vm.popToHome()
-                vm.push(Screen.Indie)
-            }
-            RootTab.Local -> when {
-                current is Screen.Local -> Unit
-                current is Screen.Songs && current.source == SongsSource.LOCAL -> startScan()
-                else -> {
-                    vm.popToHome()
-                    vm.push(Screen.Local)
-                }
-            }
-        }
     }
 
     LaunchedEffect(current) {
@@ -206,8 +164,41 @@ fun MusycRoot(vm: AppViewModel) {
         ActivityResultContracts.OpenDocument(),
     ) { uri -> uri?.let { vm.openM3u(context, it) } }
 
+    val deck: @Composable () -> Unit = {
+        PlayerPanel(
+            state = player,
+            onOpenLyrics = vm::openLyrics,
+            onPrevious = { PlaybackManager.previous() },
+            onMode = { PlaybackManager.cycleMode() },
+            onToggle = { PlaybackManager.toggle() },
+            onNext = { PlaybackManager.next() },
+            onQueue = { queueOpen = true },
+            onDownload = { vm.downloadSong(context) },
+            onSleep = { sleepOpen = true },
+            onSeek = { ms -> PlaybackManager.seekTo(ms) },
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+        )
+    }
+
     BackHandler(enabled = stack.size > 1) {
         vm.back()
+    }
+
+    val selectedTab = remember(stack) {
+        stack.asReversed().firstNotNullOfOrNull { screen ->
+            when (screen) {
+                Screen.Home -> BottomTab.Player
+                Screen.Search -> BottomTab.Search
+                Screen.Local -> BottomTab.Local
+                Screen.Recent -> BottomTab.Recent
+                is Screen.Songs -> when (screen.source) {
+                    SongsSource.LOCAL -> BottomTab.Local
+                    SongsSource.RECENT -> BottomTab.Recent
+                    else -> null
+                }
+                else -> null
+            }
+        } ?: BottomTab.Player
     }
 
     Box(
@@ -222,7 +213,7 @@ fun MusycRoot(vm: AppViewModel) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = Color.Transparent,
-            // 顶部安全区由各页 RetroTopBar 处理；底部由 MiniPlayer / RetroNavBar 处理。
+            // 所有页面固定显示底部导航栏；顶部安全区由各页 RetroTopBar / 首页品牌栏处理。
             contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
             snackbarHost = {
                 SnackbarHost(snackbar) { data ->
@@ -237,49 +228,29 @@ fun MusycRoot(vm: AppViewModel) {
                 }
             },
             bottomBar = {
-                if (current !is Screen.Lyrics) {
-                    Column(Modifier.fillMaxWidth()) {
-                        if (current !is Screen.Home && player.song != null) {
-                            MiniPlayer(
-                                state = player,
-                                onOpen = vm::openLyrics,
-                                onPrevious = { PlaybackManager.previous() },
-                                onMode = { PlaybackManager.cycleMode() },
-                                onToggle = { PlaybackManager.toggle() },
-                                onNext = { PlaybackManager.next() },
-                                onQueue = { queueOpen = true },
-                                onDownload = { vm.downloadSong(context) },
-                                onSleep = { sleepOpen = true },
-                                onSeek = { ms -> PlaybackManager.seekTo(ms) },
-                            )
+                MusycBottomBar(
+                    selected = selectedTab,
+                    onSelect = { tab ->
+                        when (tab) {
+                            BottomTab.Player -> vm.popToHome()
+                            BottomTab.Search -> vm.openSearchTab()
+                            BottomTab.Local -> vm.openLocalTab()
+                            BottomTab.Recent -> vm.openRecentTab()
                         }
-                        RetroNavBar(
-                            selected = selectedTab,
-                            onSelect = ::selectTab,
-                        )
-                    }
-                }
+                    },
+                )
             },
         ) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
                 when (val screen = current) {
                     Screen.Home -> HomeScreen(
                         slots = home,
-                        playback = player,
+                        playing = player.song != null && player.playing,
                         onRefresh = { vm.loadHome(force = true) },
-                        onSearch = { vm.push(Screen.Search) },
                         onOpenLink = { linkOpen = true },
-                        onSwap = vm::openPicker,
+                        onManageSources = { sourceManageOpen = true },
                         onOpen = vm::openSlot,
-                        onOpenLyrics = vm::openLyrics,
-                        onPrevious = { PlaybackManager.previous() },
-                        onMode = { PlaybackManager.cycleMode() },
-                        onToggle = { PlaybackManager.toggle() },
-                        onNext = { PlaybackManager.next() },
-                        onQueue = { queueOpen = true },
-                        onDownload = { vm.downloadSong(context) },
-                        onSleep = { sleepOpen = true },
-                        onSeek = { ms -> PlaybackManager.seekTo(ms) },
+                        deck = deck,
                     )
                     Screen.Search -> SearchScreen(
                         state = search,
@@ -288,12 +259,14 @@ fun MusycRoot(vm: AppViewModel) {
                         onQuery = vm::search,
                         onPlay = { index -> vm.play(search.results, index) },
                         onOpenPlaylist = { index -> search.playlists.getOrNull(index)?.let(vm::openPlaylist) },
+                        deck = deck,
                     )
                     Screen.Indie -> IndieScreen(
                         state = indie,
                         onBack = { vm.back() },
                         onOpen = { index -> indie.playlists.getOrNull(index)?.let(vm::openIndiePlaylist) },
                         onRefresh = { vm.loadIndie(force = true) },
+                        deck = deck,
                     )
                     Screen.Local -> LocalScreen(
                         scanning = scanning,
@@ -301,6 +274,7 @@ fun MusycRoot(vm: AppViewModel) {
                         onScan = { requestLocalScan() },
                         onOpenFile = { openAudio.launch(arrayOf("audio/*")) },
                         onOpenM3u = { openM3u.launch(arrayOf("*/*")) },
+                        deck = deck,
                     )
                     is Screen.Songs -> {
                         val local = screen.source == SongsSource.LOCAL
@@ -316,6 +290,7 @@ fun MusycRoot(vm: AppViewModel) {
                             onTagAll = { vm.tagSongs(context, songs.songs) },
                             onTagOne = if (local) { song -> vm.tagSongs(context, listOf(song)) } else null,
                             onDelete = if (recent) vm::deleteRecent else null,
+                            deck = deck,
                         )
                     }
                     Screen.Lyrics -> LyricsScreen(
@@ -324,12 +299,8 @@ fun MusycRoot(vm: AppViewModel) {
                         positionMs = player.positionMs,
                         title = player.song?.title.orEmpty(),
                         artist = player.song?.artists.orEmpty(),
-                        playback = player,
                         onBack = { vm.back() },
-                        onPrevious = { PlaybackManager.previous() },
-                        onToggle = { PlaybackManager.toggle() },
-                        onNext = { PlaybackManager.next() },
-                        onSeek = { ms -> PlaybackManager.seekTo(ms) },
+                        deck = deck,
                     )
                     Screen.Recent -> SongsScreen(
                         state = songs,
@@ -338,6 +309,7 @@ fun MusycRoot(vm: AppViewModel) {
                         onPlay = { index -> vm.play(songs.songs, index) },
                         onRefresh = { vm.refreshCurrent(context) },
                         onDelete = vm::deleteRecent,
+                        deck = deck,
                     )
                 }
             }
@@ -377,7 +349,7 @@ fun MusycRoot(vm: AppViewModel) {
                     Text(
                         text = "打开链接 / ID",
                         color = Paper,
-                        fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                        fontFamily = PixelFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 22.sp,
                     )
@@ -436,88 +408,24 @@ fun MusycRoot(vm: AppViewModel) {
             },
         )
     }
-    pickerSlot?.let { index ->
-        SourcePickerDialog(
-            sources = SourceCatalog.all(customSources).filter { it.type != dev.musyc.app.data.SourceType.INDIE },
-            currentId = home.getOrNull(index)?.def?.id,
-            onPick = { def -> vm.bindSlot(index, def) },
+    if (sourceManageOpen) {
+        val addedIds = home.mapNotNull { slot ->
+            when (val kind = slot.kind) {
+                is SlotKind.Online -> kind.def.id
+                SlotKind.Indie -> "indie"
+                else -> null
+            }
+        }.toSet()
+        SourceManageDialog(
+            sources = SourceCatalog.all(customSources),
+            addedIds = addedIds,
+            onAdd = { def -> vm.addBuiltinSource(def.id) },
+            onRemove = { def -> vm.removeSource(def) },
             onImport = {
-                vm.closePicker()
+                sourceManageOpen = false
                 importToml.launch(arrayOf("text/*", "application/octet-stream", "*/*"))
             },
-            onRemove = { def -> vm.removeCustom(def.id) },
-            onDismiss = vm::closePicker,
+            onDismiss = { sourceManageOpen = false },
         )
     }
-}
-
-@Composable
-private fun RetroNavBar(
-    selected: RootTab?,
-    onSelect: (RootTab) -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(start = 10.dp, end = 10.dp, top = 2.dp, bottom = 6.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(58.dp)
-                .metalPanel(9.dp)
-                .padding(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RootTab.entries.forEach { tab ->
-                val active = tab == selected
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxSize()
-                        .padding(horizontal = 2.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(if (active) Color(0xFF34271E) else Color.Transparent)
-                        .border(
-                            1.dp,
-                            if (active) Amber.copy(alpha = 0.30f) else Color.Transparent,
-                            RoundedCornerShape(6.dp),
-                        )
-                        .clickable { onSelect(tab) }
-                        .padding(vertical = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Icon(
-                        imageVector = tabIcon(tab),
-                        contentDescription = tabLabel(tab),
-                        tint = if (active) Amber else Muted,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = tabLabel(tab),
-                        color = if (active) Amber else Muted,
-                        fontSize = 10.sp,
-                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                    )
-                }
-            }
-        }
-    }
-}
-
-private fun tabLabel(tab: RootTab): String = when (tab) {
-    RootTab.Home -> "首页"
-    RootTab.Search -> "搜索"
-    RootTab.Indie -> "雀乐"
-    RootTab.Local -> "本地"
-}
-
-private fun tabIcon(tab: RootTab): ImageVector = when (tab) {
-    RootTab.Home -> Icons.Default.Home
-    RootTab.Search -> Icons.Default.Search
-    RootTab.Indie -> Icons.Default.Radio
-    RootTab.Local -> Icons.Default.Storage
 }

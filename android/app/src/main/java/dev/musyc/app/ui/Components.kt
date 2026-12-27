@@ -36,6 +36,7 @@ import dev.musyc.app.ui.theme.Amber
 import dev.musyc.app.ui.theme.Ink
 import dev.musyc.app.ui.theme.Muted
 import dev.musyc.app.ui.theme.Paper
+import dev.musyc.app.ui.theme.PixelFontFamily
 
 fun formatTime(ms: Long): String {
     if (ms <= 0) return "--:--"
@@ -126,7 +127,7 @@ fun SongRow(
                     Text(
                         text = (index + 1).toString().padStart(2, '0'),
                         color = Muted,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = PixelFontFamily,
                         fontSize = 10.sp,
                     )
                 }
@@ -138,7 +139,7 @@ fun SongRow(
                 Text(
                     text = song.title,
                     color = if (playing) Amber else Paper,
-                    fontFamily = FontFamily.Default,
+                    fontFamily = PixelFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp,
                     maxLines = 1,
@@ -148,7 +149,7 @@ fun SongRow(
                     Text(
                         text = song.artists,
                         color = Muted,
-                        fontFamily = FontFamily.Default,
+                        fontFamily = PixelFontFamily,
                         fontSize = 11.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -160,7 +161,7 @@ fun SongRow(
                 Text(
                     text = formatTime(song.durationMs),
                     color = Muted,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = PixelFontFamily,
                     fontSize = 10.sp,
                 )
             }

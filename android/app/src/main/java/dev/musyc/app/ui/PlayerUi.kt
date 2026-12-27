@@ -62,10 +62,11 @@ import dev.musyc.app.ui.theme.Ink
 import dev.musyc.app.ui.theme.Muted
 import dev.musyc.app.ui.theme.Orange
 import dev.musyc.app.ui.theme.Paper
+import dev.musyc.app.ui.theme.PixelFontFamily
 
 /**
  * 金属便携播放器，布局参考 Sublaky 的 CompactPlayer / wide player。
- * 首页使用 PlayerPanel；其它页面底部使用 MiniPlayer。
+ * 所有页面固定使用 PlayerPanel（磁带机 / 频谱 / 进度 / 控制）。
  */
 @Composable
 fun PlayerPanel(
@@ -173,7 +174,7 @@ private fun CompactPlayerPanel(
             Text(
                 text = song?.title ?: "等待播放",
                 color = if (hasSong) Paper else Muted,
-                fontFamily = FontFamily.Default,
+                fontFamily = PixelFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 22.sp,
                 maxLines = 1,
@@ -182,7 +183,7 @@ private fun CompactPlayerPanel(
             Text(
                 text = song?.artists?.ifBlank { "未知歌手" } ?: "从下方音源选择一首歌",
                 color = Muted,
-                fontFamily = FontFamily.Default,
+                fontFamily = PixelFontFamily,
                 fontSize = 11.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -224,14 +225,14 @@ private fun CompactPlayerPanel(
             Text(
                 text = formatTime(state.positionMs),
                 color = Muted,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = PixelFontFamily,
                 fontSize = 9.sp,
             )
             Spacer(Modifier.weight(1f))
             Text(
                 text = formatTime(state.durationMs),
                 color = Muted,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = PixelFontFamily,
                 fontSize = 9.sp,
             )
         }
@@ -345,7 +346,7 @@ private fun WidePlayerPanel(
                     Text(
                         text = song?.title ?: "等待播放",
                         color = if (hasSong) Paper else Muted,
-                        fontFamily = FontFamily.Default,
+                        fontFamily = PixelFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 26.sp,
                         maxLines = 2,
@@ -354,7 +355,7 @@ private fun WidePlayerPanel(
                     Text(
                         text = song?.artists?.ifBlank { "未知歌手" } ?: "从下方音源选择一首歌",
                         color = Muted,
-                        fontFamily = FontFamily.Default,
+                        fontFamily = PixelFontFamily,
                         fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -375,9 +376,9 @@ private fun WidePlayerPanel(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-                    Text(formatTime(state.positionMs), color = Muted, fontFamily = FontFamily.Monospace, fontSize = 10.sp)
+                    Text(formatTime(state.positionMs), color = Muted, fontFamily = PixelFontFamily, fontSize = 10.sp)
                     Spacer(Modifier.weight(1f))
-                    Text(formatTime(state.durationMs), color = Muted, fontFamily = FontFamily.Monospace, fontSize = 10.sp)
+                    Text(formatTime(state.durationMs), color = Muted, fontFamily = PixelFontFamily, fontSize = 10.sp)
                 }
                 Spacer(Modifier.height(6.dp))
                 Row(
@@ -481,149 +482,10 @@ private fun LyricsButton(
         Text(
             text = "词",
             color = if (enabled) Paper else Muted.copy(alpha = 0.4f),
-            fontFamily = FontFamily.Serif,
+            fontFamily = PixelFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp,
         )
-    }
-}
-
-/**
- * 底部播放条：金属紧凑版，点击封面/标题展开歌词。
- */
-@Composable
-fun MiniPlayer(
-    state: PlaybackUiState,
-    onOpen: () -> Unit,
-    onPrevious: () -> Unit,
-    onMode: () -> Unit,
-    onToggle: () -> Unit,
-    onNext: () -> Unit,
-    onQueue: () -> Unit,
-    onDownload: () -> Unit,
-    onSleep: () -> Unit,
-    onSeek: (Long) -> Unit,
-) {
-    val song = state.song ?: return
-    val progress = if (state.durationMs > 0) {
-        (state.positionMs.toFloat() / state.durationMs).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 4.dp)
-            .metalPanel(8.dp),
-    ) {
-        Column(Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 10.dp, end = 10.dp, top = 3.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = formatTime(state.positionMs),
-                    color = Muted,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 9.sp,
-                    modifier = Modifier.width(34.dp),
-                )
-                RetroProgress(
-                    value = progress,
-                    enabled = state.durationMs > 0,
-                    onSeekFinished = { fraction ->
-                        onSeek((fraction * state.durationMs).toLong())
-                    },
-                    modifier = Modifier.weight(1f).height(24.dp),
-                )
-                Text(
-                    text = formatTime(state.durationMs),
-                    color = Muted,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 9.sp,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.width(34.dp),
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 8.dp, end = 2.dp, top = 5.dp, bottom = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(6.dp))
-                        .clickable(onClick = onOpen)
-                        .padding(vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Cover(song.coverUrl, 38)
-                    Spacer(Modifier.width(8.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = song.title,
-                            color = Paper,
-                            fontFamily = FontFamily.Default,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = song.artists.ifBlank { "未知歌手" },
-                                color = Muted,
-                                fontFamily = FontFamily.Default,
-                                fontSize = 10.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false),
-                            )
-                            if (state.buffering) {
-                                Spacer(Modifier.width(6.dp))
-                                Eyebrow("BUFFERING", color = Amber, size = 8)
-                            }
-                        }
-                    }
-                }
-                TransportButton(
-                    kind = TransportKind.Previous,
-                    onClick = onPrevious,
-                    tint = Paper,
-                    iconSize = 18.dp,
-                    buttonSize = 38.dp,
-                )
-                TransportButton(
-                    kind = if (state.playing) TransportKind.Pause else TransportKind.Play,
-                    onClick = onToggle,
-                    tint = Amber,
-                    iconSize = 23.dp,
-                    buttonSize = 42.dp,
-                    glow = true,
-                )
-                TransportButton(
-                    kind = TransportKind.Next,
-                    onClick = onNext,
-                    tint = Paper,
-                    iconSize = 18.dp,
-                    buttonSize = 38.dp,
-                )
-                MoreMenu(
-                    onMode = onMode,
-                    modeLabel = state.mode.label,
-                    onQueue = onQueue,
-                    onDownload = onDownload,
-                    onSleep = onSleep,
-                    sleepLeftMs = state.sleepLeftMs,
-                    compact = true,
-                )
-            }
-        }
     }
 }
 
@@ -739,7 +601,7 @@ fun QueueSheet(
                 Text(
                     text = "播放列表 · ${queue.size} 首",
                     color = Paper,
-                    fontFamily = FontFamily.Serif,
+                    fontFamily = PixelFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 21.sp,
                 )
@@ -781,7 +643,7 @@ fun SleepDialog(
                 Text(
                     text = "定时关闭",
                     color = Paper,
-                    fontFamily = FontFamily.Serif,
+                    fontFamily = PixelFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 22.sp,
                 )

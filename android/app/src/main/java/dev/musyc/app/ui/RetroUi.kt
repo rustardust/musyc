@@ -76,6 +76,7 @@ import dev.musyc.app.ui.theme.Ink
 import dev.musyc.app.ui.theme.Muted
 import dev.musyc.app.ui.theme.Orange
 import dev.musyc.app.ui.theme.Paper
+import dev.musyc.app.ui.theme.PixelFontFamily
 import kotlinx.coroutines.delay
 import kotlin.math.cos
 import kotlin.math.max
@@ -146,7 +147,7 @@ fun Eyebrow(
     modifier: Modifier = Modifier,
     color: Color = Muted,
     size: Int = 9,
-    fontFamily: FontFamily = FontFamily.Monospace,
+    fontFamily: FontFamily = PixelFontFamily,
 ) {
     Text(
         text = text,
@@ -368,7 +369,7 @@ fun CassetteArt(
                     Text(
                         text = song?.title ?: "YOUR MUSIC",
                         color = Color(0xFF2A2019),
-                        fontFamily = FontFamily.Default,
+                        fontFamily = PixelFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = if (panelWidth < 230.dp) 12.sp else 15.sp,
                         maxLines = 1,
@@ -377,7 +378,7 @@ fun CassetteArt(
                     Text(
                         text = (song?.artists ?: "MUSYC RECORDING").uppercase(),
                         color = Color(0xB33A2A1F),
-                        fontFamily = FontFamily.Default,
+                        fontFamily = PixelFontFamily,
                         fontSize = if (panelWidth < 230.dp) 7.sp else 8.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -386,7 +387,7 @@ fun CassetteArt(
                 Text(
                     text = "A",
                     color = Color(0xB33A2A1F),
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = PixelFontFamily,
                     fontSize = 9.sp,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -641,8 +642,8 @@ fun RetroTopBar(
     title: String,
     onBack: (() -> Unit)? = null,
     eyebrow: String? = null,
-    titleFontFamily: FontFamily = FontFamily.Serif,
-    eyebrowFontFamily: FontFamily = FontFamily.Monospace,
+    titleFontFamily: FontFamily = PixelFontFamily,
+    eyebrowFontFamily: FontFamily = PixelFontFamily,
     modifier: Modifier = Modifier,
     actions: @Composable () -> Unit = {},
 ) {
@@ -650,6 +651,7 @@ fun RetroTopBar(
         modifier = modifier
             .fillMaxWidth()
             .statusBarsPadding()
+            .height(56.dp)
             .padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -755,7 +757,7 @@ fun RetroEmptyState(
         Text(
             text = title,
             color = Paper,
-            fontFamily = FontFamily.Serif,
+            fontFamily = PixelFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 17.sp,
             textAlign = TextAlign.Center,
@@ -816,6 +818,7 @@ fun CollectionHeader(
     text: String,
     modifier: Modifier = Modifier,
     trailing: String? = null,
+    actions: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
@@ -826,11 +829,16 @@ fun CollectionHeader(
         Text(
             text = text,
             color = Paper,
-            fontFamily = FontFamily.Serif,
+            fontFamily = PixelFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
+            maxLines = 1,
         )
         Spacer(Modifier.weight(1f))
+        if (actions != null) {
+            actions()
+            Spacer(Modifier.width(8.dp))
+        }
         if (trailing != null) {
             Text(
                 text = trailing,

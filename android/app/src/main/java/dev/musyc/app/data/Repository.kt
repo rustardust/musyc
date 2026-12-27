@@ -1,5 +1,6 @@
 package dev.musyc.app.data
 
+import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -58,11 +59,15 @@ object Repository {
         return chosen?.let { song.copy(playUrl = it.url) }
     }
 
-    suspend fun lyric(song: Song): Lyric = withContext(Dispatchers.IO) {
+    suspend fun lyric(song: Song, context: Context? = null): Lyric = withContext(Dispatchers.IO) {
         when (song.source) {
             Source.NETEASE -> NeteaseApi.lyric(song.id)
             Source.STREETVOICE -> StreetVoiceApi.lyric(song)
             Source.INDIE -> IndieApi.lyric(song)
+            Source.LOCAL -> {
+                val text = context?.let { EmbeddedTags.readLyrics(it, song.localUri) }.orEmpty()
+                if (text.isBlank()) Lyric(emptyList()) else LyricParser.parse(text)
+            }
             else -> Lyric(emptyList())
         }
     }

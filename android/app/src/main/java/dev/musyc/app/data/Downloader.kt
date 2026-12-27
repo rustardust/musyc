@@ -33,7 +33,6 @@ object Downloader {
         val ext = url.substringBefore('?').substringAfterLast('.', "mp3").let {
             if (it.length in 2..4) it else "mp3"
         }
-        val name = fileName(song, ext)
 
         http.newCall(request).execute().use { resp ->
             if (!resp.isSuccessful) error("下载失败 HTTP ${resp.code}")
@@ -43,11 +42,15 @@ object Downloader {
             body.byteStream().use { input ->
                 copyWithProgress(input, raw, total, onProgress)
             }
-            val bytes = Tagger.enrich(context, song, raw.toByteArray(), ext)
+            val rawBytes = raw.toByteArray()
+            val finalExt = Tagger.detectFormat(rawBytes, ext)
+                .let { if (it == "flac" || it == "mp3") it else ext }
+            val bytes = Tagger.enrich(context, song, rawBytes, finalExt)
+            val name = fileName(song, finalExt)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val values = ContentValues().apply {
                     put(MediaStore.Audio.Media.DISPLAY_NAME, name)
-                    put(MediaStore.Audio.Media.MIME_TYPE, mime(ext))
+                    put(MediaStore.Audio.Media.MIME_TYPE, mime(finalExt))
                     put(MediaStore.Audio.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MUSIC}/musyc")
                     put(MediaStore.Audio.Media.IS_MUSIC, 1)
                     put(MediaStore.Audio.Media.IS_PENDING, 1)

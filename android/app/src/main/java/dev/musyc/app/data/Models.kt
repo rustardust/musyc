@@ -45,6 +45,8 @@ data class LyricLine(val atMs: Long, val text: String)
 data class Lyric(
     val lines: List<LyricLine>,
     val plain: String = "",
+    /** 原始 LRC 文本（保留时间戳，供嵌入标签使用）。 */
+    val raw: String = "",
 ) {
     val synced: Boolean get() = lines.isNotEmpty()
 }

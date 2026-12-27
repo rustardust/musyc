@@ -44,9 +44,9 @@ object Id3Writer {
     private fun audioStart(data: ByteArray): Int {
         if (data.size < 10) return 0
         if (data[0] != 'I'.code.toByte() || data[1] != 'D'.code.toByte() || data[2] != '3'.code.toByte()) return 0
-        val size = (data[6].toInt() and 0x7f shl 21) or
-            (data[7].toInt() and 0x7f shl 14) or
-            (data[8].toInt() and 0x7f shl 7) or
+        val size = ((data[6].toInt() and 0x7f) shl 21) or
+            ((data[7].toInt() and 0x7f) shl 14) or
+            ((data[8].toInt() and 0x7f) shl 7) or
             (data[9].toInt() and 0x7f)
         val footer = if (data[5].toInt() and 0x10 != 0) 10 else 0
         return (10 + size + footer).coerceIn(0, data.size)
@@ -88,7 +88,7 @@ object Id3Writer {
     private fun usltFrame(lyrics: String): ByteArray {
         val payload = ByteArrayOutputStream()
         payload.write(1)
-        payload.write("eng".toByteArray(Charsets.ISO_8859_1))
+        payload.write("chi".toByteArray(Charsets.ISO_8859_1))
         payload.write(byteArrayOf(0xFF.toByte(), 0xFE.toByte()))
         payload.write(byteArrayOf(0, 0)) // empty descriptor
         payload.write(byteArrayOf(0xFF.toByte(), 0xFE.toByte()))

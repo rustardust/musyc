@@ -102,13 +102,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _customSources = MutableStateFlow(sourceStore.custom())
     val customSources = _customSources.asStateFlow()
 
+    private val _hiddenBuiltins = MutableStateFlow(sourceStore.hiddenBuiltins())
+    val hiddenBuiltins = _hiddenBuiltins.asStateFlow()
+
     private var slotIds: List<String> = sourceStore.slotIds()
 
     private val _home = MutableStateFlow(buildHome())
     val home = _home.asStateFlow()
-
-    private val _pickerSlot = MutableStateFlow<Int?>(null)
-    val pickerSlot = _pickerSlot.asStateFlow()
 
     private val _songs = MutableStateFlow(SongsUiState())
     val songs = _songs.asStateFlow()
@@ -147,17 +147,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun buildHome(): List<HomeSlot> {
-        val catalog = SourceCatalog.all(_customSources.value)
-        val online = slotIds.map { id ->
-            val def = catalog.firstOrNull { it.id == id && it.type != SourceType.INDIE }
-                ?: SourceCatalog.builtin.first { it.type != SourceType.INDIE }
-            HomeSlot(SlotKind.Online(def), def.name, def.desc)
+        val hidden = _hiddenBuiltins.value
+        val catalog = SourceCatalog.all(_customSources.value).filter { it.custom || it.id !in hidden }
+        val onlineCatalog = catalog.filter { it.type != SourceType.INDIE }
+        // 前三个固定槽位优先展示，其余歌单源按目录顺序展示。
+        val bound = slotIds.mapNotNull { id -> onlineCatalog.firstOrNull { it.id == id } }
+            .distinctBy { it.id }
+            .toMutableList()
+        onlineCatalog.forEach { def ->
+            if (bound.size < 3 && bound.none { it.id == def.id }) bound += def
         }
-        return online + listOf(
-            HomeSlot(SlotKind.Indie, "雀乐推荐", "雀乐 · 每期精选"),
-            HomeSlot(SlotKind.Local, "本地音乐", "Music/musyc · 自动扫描"),
-            HomeSlot(SlotKind.Recent, "最近播放", "本机记录"),
-        )
+        val firstThree = bound.take(3)
+        val slots = firstThree.map { HomeSlot(SlotKind.Online(it), it.name, it.desc) }.toMutableList()
+        catalog.forEach { def ->
+            if (firstThree.any { it.id == def.id }) return@forEach
+            val kind = if (def.type == SourceType.INDIE) SlotKind.Indie else SlotKind.Online(def)
+            slots += HomeSlot(kind, def.name, def.desc)
+        }
+        return slots
     }
 
     fun current(): Screen = _stack.value.last()
@@ -175,6 +182,30 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun popToHome() {
         _stack.value = listOf(Screen.Home)
+    }
+
+    // ---------- 底部固定导航 ----------
+
+    fun openSearchTab() {
+        if (current() is Screen.Search) return
+        _stack.value = listOf(Screen.Home, Screen.Search)
+    }
+
+    fun openLocalTab() {
+        val cur = current()
+        if (cur is Screen.Local || (cur is Screen.Songs && cur.source == SongsSource.LOCAL)) return
+        _stack.value = listOf(Screen.Home, Screen.Local)
+    }
+
+    fun openRecentTab() {
+        refreshRecent()
+        _songs.value = SongsUiState(
+            title = "最近播放",
+            subtitle = "${_recent.value.size} 首",
+            songs = _recent.value,
+        )
+        if (current() is Screen.Recent) return
+        _stack.value = listOf(Screen.Home, Screen.Recent)
     }
 
     // ---------- 首页槽位 ----------
@@ -269,27 +300,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun openPicker(index: Int) {
-        _pickerSlot.value = index
-    }
-
-    fun closePicker() {
-        _pickerSlot.value = null
-    }
-
-    /** 换绑某个在线槽位并立即刷新。 */
-    fun bindSlot(index: Int, def: SourceDef) {
-        val ids = slotIds.toMutableList()
-        while (ids.size < 3) ids.add(SourceCatalog.builtin[0].id)
-        ids[index] = def.id
-        slotIds = ids
-        sourceStore.saveSlots(ids)
+    private fun rebuildHomeAndLoad() {
         val fresh = buildHome().toMutableList()
         _home.value.forEachIndexed { i, old ->
             if (i < fresh.size) fresh[i] = fresh[i].copy(count = old.count, coverUrl = old.coverUrl)
         }
         _home.value = fresh
-        _pickerSlot.value = null
         loadHome()
     }
 
@@ -301,17 +317,35 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         sourceStore.addCustom(def)
         _customSources.value = sourceStore.custom()
-        val fresh = buildHome().toMutableList()
-        _home.value.forEachIndexed { i, old ->
-            if (i < fresh.size) fresh[i] = fresh[i].copy(count = old.count, coverUrl = old.coverUrl)
-        }
-        _home.value = fresh
+        rebuildHomeAndLoad()
         _messages.tryEmit("已导入 ${def.name}")
     }
 
     fun removeCustom(id: String) {
         sourceStore.removeCustom(id)
         _customSources.value = sourceStore.custom()
+        rebuildHomeAndLoad()
+    }
+
+    /** 内置歌单源：从收藏列表隐藏（可再添加），自定义源直接删除。 */
+    fun removeSource(def: SourceDef) {
+        if (def.custom) {
+            removeCustom(def.id)
+        } else {
+            val next = _hiddenBuiltins.value + def.id
+            sourceStore.saveHiddenBuiltins(next)
+            _hiddenBuiltins.value = next
+            rebuildHomeAndLoad()
+        }
+    }
+
+    fun addBuiltinSource(id: String) {
+        val current = _hiddenBuiltins.value
+        if (id !in current) return
+        val next = current - id
+        sourceStore.saveHiddenBuiltins(next)
+        _hiddenBuiltins.value = next
+        rebuildHomeAndLoad()
     }
 
     // ---------- 列表 ----------
@@ -608,7 +642,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _lyricsLoading.value = true
         lyricsJob?.cancel()
         lyricsJob = viewModelScope.launch {
-            _lyrics.value = runCatching { Repository.lyric(song) }.getOrNull()
+            _lyrics.value = runCatching { Repository.lyric(song, getApplication()) }.getOrNull()
             _lyricsLoading.value = false
         }
     }

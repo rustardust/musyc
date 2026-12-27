@@ -179,6 +179,28 @@ class SourceStore(context: Context) {
         prefs.edit().putString(KEY_SLOTS, JSONArray(ids.take(3)).toString()).apply()
     }
 
+    fun hiddenBuiltins(): Set<String> {
+        val raw = prefs.getString(KEY_HIDDEN, null)
+        val arr = runCatching { JSONArray(raw ?: "[]") }.getOrNull()
+        val saved = if (arr == null) emptySet() else (0 until arr.length())
+            .mapNotNull { arr.optString(it).takeIf(String::isNotBlank) }
+            .toSet()
+        // 首次升级到带内置 FMA 的版本时，默认把它收在「歌单源」面板里而不直接显示。
+        if (!prefs.getBoolean(KEY_HIDDEN_SEEDED, false)) {
+            val seeded = saved + DEFAULT_HIDDEN
+            prefs.edit()
+                .putBoolean(KEY_HIDDEN_SEEDED, true)
+                .putString(KEY_HIDDEN, JSONArray(seeded.toList()).toString())
+                .apply()
+            return seeded
+        }
+        return saved
+    }
+
+    fun saveHiddenBuiltins(ids: Set<String>) {
+        prefs.edit().putString(KEY_HIDDEN, JSONArray(ids.toList()).toString()).apply()
+    }
+
     fun custom(): List<SourceDef> {
         val raw = prefs.getString(KEY_CUSTOM, null) ?: return emptyList()
         val arr = runCatching { JSONArray(raw) }.getOrNull() ?: return emptyList()
@@ -205,6 +227,9 @@ class SourceStore(context: Context) {
     companion object {
         private const val KEY_SLOTS = "slots"
         private const val KEY_CUSTOM = "custom"
+        private const val KEY_HIDDEN = "hidden_builtins"
+        private const val KEY_HIDDEN_SEEDED = "hidden_builtins_seeded"
+        private val DEFAULT_HIDDEN = setOf("fma-this-week")
         private val DEFAULT_SLOTS = listOf("netease-chart", "streetvoice", "audius-week")
 
         /** 解析桌面端 sources 目录里的 .toml；字段缺失时返回 null 由调用方提示。 */

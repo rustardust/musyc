@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -32,10 +30,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.musyc.app.data.Lyric
-import dev.musyc.app.play.PlaybackUiState
 import dev.musyc.app.ui.theme.Amber
 import dev.musyc.app.ui.theme.Muted
 import dev.musyc.app.ui.theme.Paper
+import dev.musyc.app.ui.theme.PixelFontFamily
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 
@@ -47,12 +45,8 @@ fun LyricsScreen(
     positionMs: Long,
     title: String = "",
     artist: String = "",
-    playback: PlaybackUiState? = null,
     onBack: (() -> Unit)? = null,
-    onPrevious: () -> Unit = {},
-    onToggle: () -> Unit = {},
-    onNext: () -> Unit = {},
-    onSeek: (Long) -> Unit = {},
+    deck: @Composable () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -62,11 +56,18 @@ fun LyricsScreen(
         RetroTopBar(
             title = title.ifBlank { "歌词" },
             eyebrow = artist.ifBlank { "LYRICS" },
-            titleFontFamily = FontFamily.Default,
-            eyebrowFontFamily = FontFamily.Default,
+            titleFontFamily = PixelFontFamily,
+            eyebrowFontFamily = PixelFontFamily,
             onBack = onBack,
         )
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        deck()
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp)
+                .metalPanel(radius = 12.dp),
+        ) {
             when {
                 loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     RetroLoading(text = "LOADING LYRICS")
@@ -85,103 +86,6 @@ fun LyricsScreen(
                 }
                 lyric.lines.isEmpty() -> PlainLyrics(lyric.plain)
                 else -> SyncedLyrics(lyric, positionMs)
-            }
-        }
-        if (playback?.song != null) {
-            LyricsPlayerBar(
-                state = playback,
-                onPrevious = onPrevious,
-                onToggle = onToggle,
-                onNext = onNext,
-                onSeek = onSeek,
-            )
-        }
-    }
-}
-
-@Composable
-private fun LyricsPlayerBar(
-    state: PlaybackUiState,
-    onPrevious: () -> Unit,
-    onToggle: () -> Unit,
-    onNext: () -> Unit,
-    onSeek: (Long) -> Unit,
-) {
-    val progress = if (state.durationMs > 0) {
-        (state.positionMs.toFloat() / state.durationMs).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(start = 10.dp, end = 10.dp, top = 2.dp, bottom = 8.dp)
-            .metalPanel(12.dp),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 10.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = formatTime(state.positionMs),
-                    color = Muted,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
-                    modifier = Modifier.width(42.dp),
-                )
-                RetroProgress(
-                    value = progress,
-                    enabled = state.durationMs > 0,
-                    onSeekFinished = { fraction ->
-                        onSeek((fraction * state.durationMs).toLong())
-                    },
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = formatTime(state.durationMs),
-                    color = Muted,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.width(42.dp),
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TransportButton(
-                    kind = TransportKind.Previous,
-                    onClick = onPrevious,
-                    tint = Paper,
-                    iconSize = 22.dp,
-                    buttonSize = 46.dp,
-                )
-                Box(Modifier.width(26.dp))
-                TransportButton(
-                    kind = if (state.playing) TransportKind.Pause else TransportKind.Play,
-                    onClick = onToggle,
-                    tint = Amber,
-                    iconSize = 28.dp,
-                    buttonSize = 54.dp,
-                    glow = true,
-                )
-                Box(Modifier.width(26.dp))
-                TransportButton(
-                    kind = TransportKind.Next,
-                    onClick = onNext,
-                    tint = Paper,
-                    iconSize = 22.dp,
-                    buttonSize = 46.dp,
-                )
             }
         }
     }
@@ -218,7 +122,7 @@ private fun SyncedLyrics(lyric: Lyric, positionMs: Long) {
                 Text(
                     text = line.text,
                     color = if (active) Amber else Muted.copy(alpha = 0.62f),
-                    fontFamily = FontFamily.Default,
+                    fontFamily = PixelFontFamily,
                     fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                     fontSize = if (active) 21.sp else 15.sp,
                     lineHeight = if (active) 29.sp else 23.sp,
@@ -246,7 +150,7 @@ private fun PlainLyrics(plain: String) {
         Text(
             text = plain,
             color = Paper.copy(alpha = 0.9f),
-            fontFamily = FontFamily.Default,
+            fontFamily = PixelFontFamily,
             fontSize = 15.sp,
             lineHeight = 30.sp,
             modifier = Modifier.padding(top = 10.dp),

@@ -22,10 +22,10 @@ object LyricParser {
             }
         }
         if (!sawTag) {
-            return Lyric(emptyList(), lrc.trim())
+            return Lyric(emptyList(), lrc.trim(), lrc.trim())
         }
         val lines = map.map { (at, texts) -> LyricLine(at, texts.joinToString(" ")) }
-        return Lyric(lines)
+        return Lyric(lines, raw = lrc)
     }
 
     private fun parseSynced(text: String): Map<Long, String> {

@@ -52,6 +52,7 @@ import dev.musyc.app.ui.theme.Amber
 import dev.musyc.app.ui.theme.Ink
 import dev.musyc.app.ui.theme.Muted
 import dev.musyc.app.ui.theme.Paper
+import dev.musyc.app.ui.theme.PixelFontFamily
 
 @Composable
 fun SongsScreen(
@@ -65,14 +66,15 @@ fun SongsScreen(
     onTagAll: () -> Unit = {},
     onTagOne: ((Song) -> Unit)? = null,
     onDelete: ((Song) -> Unit)? = null,
+    deck: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
         RetroTopBar(
             title = state.title,
             eyebrow = state.subtitle.ifBlank { "COLLECTION" },
-            titleFontFamily = FontFamily.Default,
-            eyebrowFontFamily = FontFamily.Default,
+            titleFontFamily = PixelFontFamily,
+            eyebrowFontFamily = PixelFontFamily,
             onBack = onBack,
             actions = {
                 if (canTag) {
@@ -102,6 +104,7 @@ fun SongsScreen(
                 }
             },
         )
+        deck()
         if (tagging != null) {
             LinearProgressIndicator(
                 progress = {
@@ -117,7 +120,7 @@ fun SongsScreen(
             Text(
                 text = "补全中 ${tagging.done}/${tagging.total} · ${tagging.current}",
                 color = Muted,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = PixelFontFamily,
                 fontSize = 10.sp,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp),
                 maxLines = 1,
@@ -203,6 +206,7 @@ fun SearchScreen(
     onQuery: (String) -> Unit,
     onPlay: (Int) -> Unit,
     onOpenPlaylist: (Int) -> Unit,
+    deck: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var text by remember { mutableStateOf(state.query) }
@@ -212,6 +216,7 @@ fun SearchScreen(
             eyebrow = "NETEASE MUSIC",
             onBack = onBack,
         )
+        deck()
         OutlinedTextField(
             value = text,
             onValueChange = { text = it },
@@ -328,6 +333,7 @@ fun IndieScreen(
     onBack: () -> Unit,
     onOpen: (Int) -> Unit,
     onRefresh: () -> Unit = {},
+    deck: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
@@ -349,6 +355,7 @@ fun IndieScreen(
                 }
             },
         )
+        deck()
         when {
             state.loading && state.playlists.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 RetroLoading(text = "LOADING VOLUMES")
@@ -407,6 +414,7 @@ fun LocalScreen(
     onScan: () -> Unit,
     onOpenFile: () -> Unit = {},
     onOpenM3u: () -> Unit = {},
+    deck: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
@@ -415,6 +423,7 @@ fun LocalScreen(
             eyebrow = "LOCAL LIBRARY",
             onBack = onBack,
         )
+        deck()
         ScrollableColumn(Modifier.fillMaxSize()) {
             if (scanning) {
                 Box(
@@ -500,7 +509,7 @@ private fun PlaylistCard(
                 Text(
                     text = playlist.title,
                     color = Paper,
-                    fontFamily = FontFamily.Default,
+                    fontFamily = PixelFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp,
                     maxLines = 1,
@@ -510,7 +519,7 @@ private fun PlaylistCard(
                     Text(
                         text = playlist.subtitle,
                         color = Muted,
-                        fontFamily = FontFamily.Default,
+                        fontFamily = PixelFontFamily,
                         fontSize = 11.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
