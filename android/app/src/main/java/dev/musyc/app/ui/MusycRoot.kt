@@ -1,7 +1,9 @@
 package dev.musyc.app.ui
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -51,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import dev.musyc.app.data.SourceCatalog
+import dev.musyc.app.data.UpdateChecker
 import dev.musyc.app.play.PlaybackManager
 import dev.musyc.app.ui.theme.Amber
 import dev.musyc.app.ui.theme.Ink
@@ -77,6 +80,7 @@ fun MusycRoot(vm: AppViewModel) {
     val download by vm.download.collectAsState()
     val tagging by vm.tagging.collectAsState()
     val customSources by vm.customSources.collectAsState()
+    val update by vm.update.collectAsState()
 
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -426,6 +430,23 @@ fun MusycRoot(vm: AppViewModel) {
                 importToml.launch(arrayOf("text/*", "application/octet-stream", "*/*"))
             },
             onDismiss = { sourceManageOpen = false },
+        )
+    }
+    update?.let { info ->
+        UpdateDialog(
+            update = info,
+            currentVersion = remember { UpdateChecker.currentVersion(context) },
+            onDownload = {
+                val url = info.apkUrl ?: info.releaseUrl
+                runCatching {
+                    context.startActivity(
+                        Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }.onFailure { vm.toast("无法打开浏览器") }
+                vm.dismissUpdate()
+            },
+            onDismiss = vm::dismissUpdate,
         )
     }
 }

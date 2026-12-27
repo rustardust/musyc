@@ -21,6 +21,8 @@ import dev.musyc.app.data.SourceLoader
 import dev.musyc.app.data.SourceStore
 import dev.musyc.app.data.SourceType
 import dev.musyc.app.data.Tagger
+import dev.musyc.app.data.UpdateChecker
+import dev.musyc.app.data.UpdateInfo
 import dev.musyc.app.play.PlaybackManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -137,6 +139,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val messages = _messages.asSharedFlow()
 
+    private val _update = MutableStateFlow<UpdateInfo?>(null)
+    val update = _update.asStateFlow()
+
     private val _recent = MutableStateFlow<List<Song>>(emptyList())
     val recent = _recent.asStateFlow()
 
@@ -144,6 +149,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         loadHome()
+        checkUpdate()
+    }
+
+    private fun checkUpdate() {
+        viewModelScope.launch {
+            val info = runCatching { UpdateChecker.check(getApplication()) }.getOrNull()
+            if (info != null) _update.value = info
+        }
+    }
+
+    fun dismissUpdate() {
+        _update.value = null
     }
 
     private fun buildHome(): List<HomeSlot> {
