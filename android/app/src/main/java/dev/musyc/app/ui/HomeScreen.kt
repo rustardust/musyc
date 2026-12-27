@@ -137,7 +137,7 @@ private fun CollectionContent(
     ) {
         item(key = "collection") {
             CollectionHeader(
-                text = "音乐收藏 · ${slots.size}",
+                text = "歌单收藏 · ${slots.size}",
                 trailing = trailing,
                 actions = {
                     HeaderActionButton(text = "歌单源", accent = true, onClick = onManageSources)
@@ -163,8 +163,6 @@ private fun HeaderActionButton(text: String, accent: Boolean, onClick: () -> Uni
     val color = if (accent) Amber else Paper.copy(alpha = 0.82f)
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(4.dp))
-            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(4.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 5.dp, vertical = 3.dp),
         contentAlignment = Alignment.Center,
