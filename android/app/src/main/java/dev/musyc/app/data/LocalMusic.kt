@@ -2,9 +2,12 @@ package dev.musyc.app.data
 
 import android.content.ContentUris
 import android.content.Context
+import android.os.Build
+import android.os.Environment
 import android.provider.MediaStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 
 object LocalMusic {
     suspend fun scan(context: Context): List<Song> = withContext(Dispatchers.IO) {
@@ -16,13 +19,25 @@ object LocalMusic {
             MediaStore.Audio.Media.DURATION,
             MediaStore.Audio.Media.ALBUM_ID,
         )
-        val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
+        val selection: String
+        val selectionArgs: Array<String>
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            selection = "${MediaStore.Audio.Media.RELATIVE_PATH} LIKE ? AND ${MediaStore.Audio.Media.IS_PENDING} = 0"
+            selectionArgs = arrayOf("${Environment.DIRECTORY_MUSIC}/musyc/%")
+        } else {
+            val dir = File(
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC),
+                "musyc",
+            )
+            selection = "${MediaStore.Audio.Media.DATA} LIKE ?"
+            selectionArgs = arrayOf("${dir.absolutePath}/%")
+        }
         val songs = mutableListOf<Song>()
         context.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
             projection,
             selection,
-            null,
+            selectionArgs,
             "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC",
         )?.use { cursor ->
             val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)

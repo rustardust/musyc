@@ -155,7 +155,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         return online + listOf(
             HomeSlot(SlotKind.Indie, "雀乐推荐", "雀乐 · 每期精选"),
-            HomeSlot(SlotKind.Local, "本地音乐", "扫描手机里的音频"),
+            HomeSlot(SlotKind.Local, "本地音乐", "Music/musyc · 自动扫描"),
             HomeSlot(SlotKind.Recent, "最近播放", "本机记录"),
         )
     }
@@ -340,7 +340,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun showLocal(songs: List<Song>) {
         _songs.value = SongsUiState(title = "本地音乐", subtitle = "${songs.size} 首", songs = songs)
-        push(Screen.Songs("本地音乐", "${songs.size} 首", SongsSource.LOCAL))
+        val target = Screen.Songs("本地音乐", "${songs.size} 首", SongsSource.LOCAL)
+        _stack.update { stack ->
+            val top = stack.lastOrNull()
+            if (top is Screen.Local || (top is Screen.Songs && top.source == SongsSource.LOCAL)) {
+                stack.dropLast(1) + target
+            } else {
+                stack + target
+            }
+        }
     }
 
     fun deleteRecent(song: Song) {

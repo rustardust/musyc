@@ -167,7 +167,7 @@ impl App {
         let tx = self.tx.clone();
         tokio::spawn(async move {
             let result = api
-                .search_playlists(&query, 20)
+                .search_playlists(&query, 50)
                 .await
                 .map_err(|e| e.to_string());
             let _ = tx.send(Event::NeteasePlaylistHits { seq, query, result });

@@ -1,6 +1,7 @@
 package dev.musyc.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,21 +15,27 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import dev.musyc.app.data.Song
+import dev.musyc.app.ui.theme.Amber
+import dev.musyc.app.ui.theme.Ink
+import dev.musyc.app.ui.theme.Muted
+import dev.musyc.app.ui.theme.Paper
 
 fun formatTime(ms: Long): String {
     if (ms <= 0) return "--:--"
@@ -44,20 +51,21 @@ fun Cover(
     size: Int,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(size.dp / 6)
+    val shape = RoundedCornerShape(7.dp)
     Box(
         modifier = modifier
             .size(size.dp)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF343638), Color(0xFF1D1E20)),
+                ),
+            )
+            .border(1.dp, Color(0xFF41423E), shape),
         contentAlignment = Alignment.Center,
     ) {
         if (url.isNullOrBlank()) {
-            Icon(
-                Icons.Default.MusicNote,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            TapeMark(modifier = Modifier.size((size * 0.48f).dp), color = Muted.copy(alpha = 0.42f))
         } else {
             AsyncImage(
                 model = url,
@@ -77,87 +85,112 @@ fun SongRow(
     onClick: () -> Unit,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = 12.dp, vertical = 3.dp),
     ) {
-        if (playing) {
-            Icon(
-                Icons.Default.GraphicEq,
-                contentDescription = "正在播放",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp),
-            )
-        } else {
-            Text(
-                text = "${index + 1}",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.width(20.dp),
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        Cover(song.coverUrl, 44)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = song.title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (song.artists.isNotBlank()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (playing) Color(0xFF34271E) else Color.White.copy(alpha = 0.028f))
+                .border(
+                    width = 1.dp,
+                    color = if (playing) Amber.copy(alpha = 0.35f) else Color(0xFF222322),
+                    shape = RoundedCornerShape(12.dp),
+                )
+                .clickable(onClick = onClick)
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(if (playing) Amber else Color(0xFF292B2B))
+                    .border(
+                        1.dp,
+                        if (playing) Color(0xFFFFC998) else Color(0xFF3B3C39),
+                        RoundedCornerShape(7.dp),
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (playing) {
+                    TransportIcon(
+                        kind = TransportKind.Play,
+                        tint = Ink,
+                        modifier = Modifier.size(14.dp),
+                    )
+                } else {
+                    Text(
+                        text = (index + 1).toString().padStart(2, '0'),
+                        color = Muted,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp,
+                    )
+                }
+            }
+            Spacer(Modifier.width(9.dp))
+            Cover(song.coverUrl, 42)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
                 Text(
-                    text = song.artists,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = song.title,
+                    color = if (playing) Amber else Paper,
+                    fontFamily = FontFamily.Default,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (song.artists.isNotBlank()) {
+                    Text(
+                        text = song.artists,
+                        color = Muted,
+                        fontFamily = FontFamily.Default,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
+            Spacer(Modifier.width(8.dp))
+            if (song.durationMs > 0) {
+                Text(
+                    text = formatTime(song.durationMs),
+                    color = Muted,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 10.sp,
+                )
+            }
+            trailing?.invoke()
         }
-        Spacer(Modifier.width(12.dp))
-        Text(
-            text = if (song.durationMs > 0) formatTime(song.durationMs) else "",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        trailing?.invoke()
     }
 }
 
 @Composable
 fun SectionHeader(text: String, modifier: Modifier = Modifier) {
-    Text(
+    Eyebrow(
         text = text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        color = Amber,
+        size = 10,
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 9.dp),
     )
 }
 
 @Composable
 fun EmptyState(text: String, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    RetroEmptyState(
+        title = text,
+        message = "",
+        modifier = modifier,
+    )
 }
-
-@Suppress("unused")
-private val dividerColor: Color = Color.Transparent
 
 @Composable
 fun DividerLine() {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(1.dp)
-            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-    )
+    HorizontalHairline(Modifier.padding(horizontal = 16.dp))
 }
 
 @Composable
@@ -171,13 +204,15 @@ fun MiniProgress(progress: Float, modifier: Modifier = Modifier) {
         modifier
             .fillMaxWidth()
             .height(2.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .background(Color(0xFF2B2C2A)),
     ) {
         Box(
             Modifier
                 .fillMaxWidth(progress.coerceIn(0f, 1f))
                 .height(2.dp)
-                .background(MaterialTheme.colorScheme.primary),
+                .background(
+                    Brush.horizontalGradient(listOf(Color(0xFFFFD2A2), Amber, Color(0xFFAC4A24))),
+                ),
         )
     }
 }
@@ -186,6 +221,6 @@ fun MiniProgress(progress: Float, modifier: Modifier = Modifier) {
 fun IconTextRow(text: String, icon: @Composable () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         icon()
-        Text(text)
+        Text(text, color = Paper)
     }
 }

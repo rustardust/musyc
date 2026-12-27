@@ -1,5 +1,7 @@
 package dev.musyc.app.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,31 +10,27 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoFixHigh
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,12 +38,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.musyc.app.data.Playlist
 import dev.musyc.app.data.Song
+import dev.musyc.app.ui.theme.Amber
+import dev.musyc.app.ui.theme.Ink
+import dev.musyc.app.ui.theme.Muted
+import dev.musyc.app.ui.theme.Paper
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SongsScreen(
     state: SongsUiState,
@@ -61,71 +68,123 @@ fun SongsScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
-        TopAppBar(
-            title = {
-                Column {
-                    Text(state.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (state.subtitle.isNotBlank()) {
+        RetroTopBar(
+            title = state.title,
+            eyebrow = state.subtitle.ifBlank { "COLLECTION" },
+            titleFontFamily = FontFamily.Default,
+            eyebrowFontFamily = FontFamily.Default,
+            onBack = onBack,
+            actions = {
+                if (canTag) {
+                    TextButton(
+                        onClick = onTagAll,
+                        enabled = tagging == null,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                    ) {
                         Text(
-                            state.subtitle,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = "补全",
+                            color = if (tagging == null) Paper else Muted.copy(alpha = 0.5f),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
                         )
                     }
                 }
-            },
-            navigationIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                }
-            },
-            actions = {
-                if (canTag) {
-                    IconButton(onClick = onTagAll, enabled = tagging == null) {
-                        Icon(Icons.Default.AutoFixHigh, contentDescription = "补全标签")
-                    }
-                }
-                IconButton(onClick = onRefresh) {
-                    Icon(Icons.Default.Refresh, contentDescription = "刷新")
+                TextButton(
+                    onClick = onRefresh,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        text = "刷新",
+                        color = Amber,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
             },
         )
         if (tagging != null) {
             LinearProgressIndicator(
-                progress = { if (tagging.total > 0) tagging.done.toFloat() / tagging.total else 0f },
-                modifier = Modifier.fillMaxWidth(),
+                progress = {
+                    if (tagging.total > 0) tagging.done.toFloat() / tagging.total else 0f
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .height(2.dp),
+                color = Amber,
+                trackColor = Color(0xFF2B2C2A),
             )
             Text(
-                "补全中 ${tagging.done}/${tagging.total} · ${tagging.current}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                text = "补全中 ${tagging.done}/${tagging.total} · ${tagging.current}",
+                color = Muted,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 10.sp,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
         when {
-            state.loading && state.songs.isEmpty() -> Loading()
-            state.error != null && state.songs.isEmpty() -> EmptyState(state.error)
-            state.songs.isEmpty() -> EmptyState("这里还没有歌曲")
-            else -> LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+            state.loading && state.songs.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                RetroLoading(text = "LOADING LIBRARY")
+            }
+            state.error != null && state.songs.isEmpty() -> Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(12.dp),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                RetroEmptyState(
+                    title = "加载失败",
+                    message = state.error,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            state.songs.isEmpty() -> Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(12.dp),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                RetroEmptyState(
+                    title = if (canTag) "Music/musyc 里还没有歌曲" else "这里还没有歌曲",
+                    message = if (canTag) {
+                        "把音频放进手机 Music/musyc 文件夹，或下载歌曲后回到这里刷新。"
+                    } else {
+                        "换个来源，或点右上角刷新试试"
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            else -> LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
+            ) {
                 itemsIndexed(state.songs) { index, song ->
                     SongRow(song, index, playing = song.key == playingKey, onClick = { onPlay(index) }) {
                         if (onTagOne != null) {
-                            IconButton(onClick = { onTagOne(song) }) {
+                            IconButton(
+                                onClick = { onTagOne(song) },
+                                modifier = Modifier.size(32.dp),
+                            ) {
                                 Icon(
-                                    Icons.Default.AutoFixHigh,
+                                    imageVector = Icons.Default.AutoFixHigh,
                                     contentDescription = "补全标签",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = Muted,
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
                         }
                         if (onDelete != null) {
-                            IconButton(onClick = { onDelete(song) }) {
+                            IconButton(
+                                onClick = { onDelete(song) },
+                                modifier = Modifier.size(32.dp),
+                            ) {
                                 Icon(
-                                    Icons.Default.DeleteOutline,
+                                    imageVector = Icons.Default.DeleteOutline,
                                     contentDescription = "移除",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = Muted,
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
                         }
@@ -136,7 +195,6 @@ fun SongsScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
     state: SearchUiState,
@@ -149,72 +207,114 @@ fun SearchScreen(
 ) {
     var text by remember { mutableStateOf(state.query) }
     Column(modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Text("搜索") },
-            navigationIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                }
-            },
+        RetroTopBar(
+            title = "搜索",
+            eyebrow = "NETEASE MUSIC",
+            onBack = onBack,
         )
         OutlinedTextField(
             value = text,
             onValueChange = { text = it },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            placeholder = { Text("搜索网易云歌曲") },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            placeholder = { Text("搜索歌曲、歌手或歌单", color = Muted, fontSize = 13.sp) },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = null,
+                    tint = Muted,
+                    modifier = Modifier.size(19.dp),
+                )
+            },
             trailingIcon = {
                 IconButton(onClick = { onQuery(text.trim()) }) {
-                    Icon(Icons.Default.Search, contentDescription = "搜索")
+                    Text(
+                        text = "搜索",
+                        color = Amber,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
             },
             singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = Color(0xFF151617),
+                unfocusedContainerColor = Color(0xFF151617),
+                focusedBorderColor = Amber,
+                unfocusedBorderColor = Color(0xFF454641),
+                cursorColor = Amber,
+                focusedTextColor = Paper,
+                unfocusedTextColor = Paper,
+                focusedPlaceholderColor = Muted,
+                unfocusedPlaceholderColor = Muted,
+                focusedLeadingIconColor = Muted,
+                unfocusedLeadingIconColor = Muted,
+                focusedTrailingIconColor = Amber,
+                unfocusedTrailingIconColor = Amber,
+            ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { onQuery(text.trim()) }),
         )
-        Spacer(Modifier.padding(top = 8.dp))
         val empty = state.results.isEmpty() && state.playlists.isEmpty()
         when {
-            state.loading && empty -> Loading()
-            state.error != null && empty -> EmptyState(state.error)
-            empty -> EmptyState("输入关键词，回车搜索")
-            else -> LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)) {
+            state.loading && empty -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                RetroLoading(text = "SEARCHING")
+            }
+            state.error != null && empty -> Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(12.dp),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                RetroEmptyState(
+                    title = "搜索失败",
+                    message = state.error,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            empty -> Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(12.dp),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                RetroEmptyState(
+                    title = if (state.query.isBlank()) "搜索音乐" else "没有找到相关内容",
+                    message = if (state.query.isBlank()) {
+                        "输入歌曲、歌手或歌单关键词，回车开始搜索。"
+                    } else {
+                        "换个关键词，或检查网络后再试。"
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            else -> LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 24.dp),
+            ) {
+                if (state.loading) {
+                    item(key = "searching") { RetroLoading(text = "SEARCHING") }
+                }
                 if (state.results.isNotEmpty()) {
-                    item(key = "songs-header") { SectionHeader("单曲") }
+                    item(key = "songs-header") {
+                        SectionLabel(text = "单曲", trailing = "${state.results.size} TRACKS")
+                    }
                     itemsIndexed(state.results) { index, song ->
                         SongRow(song, index, playing = song.key == playingKey, onClick = { onPlay(index) })
                     }
                 }
                 if (state.playlists.isNotEmpty()) {
-                    item(key = "playlists-header") { SectionHeader("歌单") }
+                    item(key = "playlists-header") {
+                        SectionLabel(text = "歌单", trailing = "${state.playlists.size} PLAYLISTS")
+                    }
                     itemsIndexed(state.playlists) { index, playlist ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onOpenPlaylist(index) }
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Cover(playlist.coverUrl, 56)
-                            Spacer(Modifier.width(16.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    playlist.title,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    playlist.subtitle,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
+                        PlaylistCard(
+                            playlist = playlist,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                            onClick = { onOpenPlaylist(index) },
+                        )
                     }
                 }
             }
@@ -222,7 +322,6 @@ fun SearchScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IndieScreen(
     state: IndieUiState,
@@ -232,50 +331,75 @@ fun IndieScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Text("雀乐推荐") },
-            navigationIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                }
-            },
+        RetroTopBar(
+            title = "雀乐推荐",
+            eyebrow = "INDIE.CN · VOLUMES",
+            onBack = onBack,
             actions = {
-                IconButton(onClick = onRefresh) {
-                    Icon(Icons.Default.Refresh, contentDescription = "刷新")
+                TextButton(
+                    onClick = onRefresh,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        text = "刷新",
+                        color = Amber,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
             },
         )
         when {
-            state.loading && state.playlists.isEmpty() -> Loading()
-            state.error != null && state.playlists.isEmpty() -> EmptyState(state.error)
-            state.playlists.isEmpty() -> EmptyState("暂无期数")
-            else -> LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+            state.loading && state.playlists.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                RetroLoading(text = "LOADING VOLUMES")
+            }
+            state.error != null && state.playlists.isEmpty() -> Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(12.dp),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                RetroEmptyState(
+                    title = "加载失败",
+                    message = state.error,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            state.playlists.isEmpty() -> Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(12.dp),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                RetroEmptyState(
+                    title = "暂无期数",
+                    message = "稍后点右上角刷新试试",
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            else -> LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 24.dp),
+            ) {
+                item(key = "indie-header") {
+                    CollectionHeader(
+                        text = "最新期刊 · ${state.playlists.size}",
+                        trailing = if (state.loading) "LOADING" else "INDIE.CN",
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
                 itemsIndexed(state.playlists) { index, playlist ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onOpen(index) }
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Cover(playlist.coverUrl, 56)
-                        Spacer(Modifier.width(16.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(playlist.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(
-                                playlist.subtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    PlaylistCard(
+                        playlist = playlist,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                        onClick = { onOpen(index) },
+                    )
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LocalScreen(
     scanning: Boolean,
@@ -286,40 +410,119 @@ fun LocalScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Text("本地音乐") },
-            navigationIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                }
-            },
+        RetroTopBar(
+            title = "本地音乐",
+            eyebrow = "LOCAL LIBRARY",
+            onBack = onBack,
         )
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (scanning) {
-                    CircularProgressIndicator()
-                    Spacer(Modifier.padding(top = 12.dp))
-                    Text("正在扫描…", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else {
-                    Text(
-                        "扫描手机里的音频文件（只读取媒体库）",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.padding(top = 16.dp))
-                    Button(onClick = onScan) { Text("开始扫描") }
-                    Spacer(Modifier.padding(top = 8.dp))
-                    OutlinedButton(onClick = onOpenFile) { Text("打开本地文件") }
-                    Spacer(Modifier.padding(top = 8.dp))
-                    OutlinedButton(onClick = onOpenM3u) { Text("打开 M3U") }
+        ScrollableColumn(Modifier.fillMaxSize()) {
+            if (scanning) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 14.dp)
+                        .metalPanel(12.dp)
+                        .padding(horizontal = 18.dp, vertical = 32.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        RetroLoading(text = "SCANNING LIBRARY")
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = "正在扫描 Music/musyc…",
+                            color = Muted,
+                            fontSize = 12.sp,
+                        )
+                    }
                 }
+            } else {
+                CassetteArt(
+                    song = null,
+                    playing = false,
+                    modifier = Modifier
+                        .padding(horizontal = 44.dp, vertical = 12.dp)
+                        .fillMaxWidth(),
+                )
+                RetroEmptyState(
+                    title = "从手机开始听",
+                    message = "自动扫描手机 Music/musyc 文件夹里的音频，也可以打开单个音频文件 / M3U 播放列表。只在本机读取，不会上传。",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp),
+                )
+                Column(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+                ) {
+                    RetroActionButton(
+                        text = "扫描 Music/musyc",
+                        onClick = onScan,
+                        modifier = Modifier.fillMaxWidth(),
+                        primary = true,
+                    )
+                    RetroActionButton(
+                        text = "打开本地文件",
+                        onClick = onOpenFile,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    RetroActionButton(
+                        text = "打开 M3U 播放列表",
+                        onClick = onOpenM3u,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Spacer(Modifier.height(24.dp))
             }
         }
     }
 }
 
 @Composable
-private fun Loading() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(modifier = Modifier.size(32.dp), strokeWidth = 3.dp)
+private fun PlaylistCard(
+    playlist: Playlist,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Box(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color.White.copy(alpha = 0.028f))
+                .border(1.dp, Color(0xFF222322), RoundedCornerShape(12.dp))
+                .clickable(onClick = onClick)
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Cover(playlist.coverUrl, 52)
+            Spacer(Modifier.width(11.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = playlist.title,
+                    color = Paper,
+                    fontFamily = FontFamily.Default,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (playlist.subtitle.isNotBlank()) {
+                    Text(
+                        text = playlist.subtitle,
+                        color = Muted,
+                        fontFamily = FontFamily.Default,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Icon(
+                imageVector = Icons.Default.ChevronRight,
+                contentDescription = null,
+                tint = Muted,
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }

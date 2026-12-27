@@ -2,13 +2,20 @@ package dev.musyc.app.play
 
 import android.content.Context
 import android.os.SystemClock
+import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioCapabilities
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.TeeAudioProcessor
 import dev.musyc.app.data.Repository
 import dev.musyc.app.data.Song
 import dev.musyc.app.data.Source
@@ -72,7 +79,21 @@ object PlaybackManager {
             ?.let { name -> PlayMode.entries.firstOrNull { it.name == name } }
             ?: PlayMode.ListLoop
         _state.update { it.copy(mode = savedMode, volume = prefs.getFloat("volume", 1f)) }
-        exo = ExoPlayer.Builder(context.applicationContext).build().apply {
+        val appContext = context.applicationContext
+        val renderersFactory = object : DefaultRenderersFactory(appContext) {
+            @OptIn(UnstableApi::class)
+            override fun buildAudioSink(
+                context: Context,
+                enableFloatOutput: Boolean,
+                enableAudioTrackPlaybackParams: Boolean,
+            ): AudioSink = DefaultAudioSink.Builder(context)
+                .setAudioCapabilities(AudioCapabilities.DEFAULT_AUDIO_CAPABILITIES)
+                .setEnableFloatOutput(false)
+                .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                .setAudioProcessors(arrayOf(TeeAudioProcessor(SpectrumSink())))
+                .build()
+        }
+        exo = ExoPlayer.Builder(appContext, renderersFactory).build().apply {
             setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)

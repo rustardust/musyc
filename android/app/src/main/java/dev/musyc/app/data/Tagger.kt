@@ -161,7 +161,7 @@ object Tagger {
             return "音乐/musyc/$name"
         }
         val dir = File(
-            context.getExternalFilesDir(Environment.DIRECTORY_MUSIC) ?: context.filesDir,
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC),
             "musyc",
         ).apply { mkdirs() }
         val file = File(dir, name)

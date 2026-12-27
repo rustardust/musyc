@@ -71,7 +71,7 @@ impl App {
         let tx = self.tx.clone();
         tokio::spawn(async move {
             let result = api
-                .search_songs(&query, 30, 0)
+                .search_songs(&query, 50, 0)
                 .await
                 .map_err(|e| e.to_string());
             let _ = tx.send(Event::SearchSongs {

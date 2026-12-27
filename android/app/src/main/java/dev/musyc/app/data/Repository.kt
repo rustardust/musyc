@@ -35,7 +35,7 @@ object Repository {
 
     suspend fun indie(force: Boolean = false): List<Playlist> = withContext(Dispatchers.IO) {
         indieCache?.takeUnless { force }?.let { return@withContext it }
-        IndieApi.catalog().also { indieCache = it }
+        IndieApi.catalog(indieCache.orEmpty()).also { indieCache = it }
     }
 
     /** 播放前解析出可播放地址。官方完整直链优先，VIP/版权曲目走原生解灰，失败再回退官方试听。 */

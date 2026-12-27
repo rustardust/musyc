@@ -13,7 +13,7 @@ import okhttp3.Request
 import java.io.File
 import java.util.concurrent.TimeUnit
 
-/** 下载直接音频文件到系统「下载/musyc」。街声是 HLS 流，暂不支持离线保存。 */
+/** 下载直接音频文件到系统「音乐/musyc」。街声是 HLS 流，暂不支持离线保存。 */
 object Downloader {
     private val http = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -46,32 +46,32 @@ object Downloader {
             val bytes = Tagger.enrich(context, song, raw.toByteArray(), ext)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val values = ContentValues().apply {
-                    put(MediaStore.Downloads.DISPLAY_NAME, name)
-                    put(MediaStore.Downloads.MIME_TYPE, mime(ext))
-                    put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/musyc")
-                    put(MediaStore.Downloads.IS_PENDING, 1)
+                    put(MediaStore.Audio.Media.DISPLAY_NAME, name)
+                    put(MediaStore.Audio.Media.MIME_TYPE, mime(ext))
+                    put(MediaStore.Audio.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MUSIC}/musyc")
+                    put(MediaStore.Audio.Media.IS_MUSIC, 1)
+                    put(MediaStore.Audio.Media.IS_PENDING, 1)
                 }
                 val resolver = context.contentResolver
-                val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                val uri = resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
                     ?: error("无法创建下载文件")
                 try {
                     resolver.openOutputStream(uri)?.use { out ->
                         out.write(bytes)
                     } ?: error("无法写入下载文件")
                     values.clear()
-                    values.put(MediaStore.Downloads.IS_PENDING, 0)
+                    values.put(MediaStore.Audio.Media.IS_PENDING, 0)
                     resolver.update(uri, values, null, null)
                 } catch (e: Exception) {
                     resolver.delete(uri, null, null)
                     throw e
                 }
-                "下载/musyc/$name"
+                "音乐/musyc/$name"
             } else {
                 val dir = File(
-                    context.getExternalFilesDir(Environment.DIRECTORY_MUSIC) ?: context.filesDir,
-                    "download",
-                )
-                dir.mkdirs()
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC),
+                    "musyc",
+                ).apply { mkdirs() }
                 val file = File(dir, name)
                 file.outputStream().use { it.write(bytes) }
                 file.absolutePath

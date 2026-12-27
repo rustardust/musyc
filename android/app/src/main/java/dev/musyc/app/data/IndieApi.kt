@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -24,13 +25,41 @@ object IndieApi {
         .readTimeout(20, TimeUnit.SECONDS)
         .build()
 
-    suspend fun catalog(): List<Playlist> = withContext(Dispatchers.IO) {
-        val home = fetch(HOME)
-        val ids = volumeIds(parseFlight(home)).take(COUNT)
-        if (ids.isEmpty()) error("雀乐首页没有找到歌单")
-        coroutineScope {
-            ids.map { id -> async { runCatching { loadVolume(id) }.getOrNull() } }.awaitAll()
-        }.filterNotNull()
+    suspend fun catalog(previous: List<Playlist> = emptyList()): List<Playlist> =
+        withContext(Dispatchers.IO) {
+            val home = fetch(HOME)
+            val latest = latestVolumeId(parseFlight(home))
+                ?: error("雀乐首页没有找到歌单")
+            val previousById = previous.associateBy { it.id }
+            val target = (latest downTo maxOf(1, latest - COUNT + 1)).map(Int::toString)
+            val out = loadVolumes(target, previousById).toMutableList()
+            // 某期临时抓取失败时继续向前补足，仍然返回固定的最新 20 期。
+            var cursor = latest - COUNT
+            while (out.size < COUNT && cursor > 0) {
+                val batch = (cursor downTo maxOf(1, cursor - 4)).map(Int::toString)
+                out += loadVolumes(batch, previousById)
+                cursor -= 5
+            }
+            out.distinctBy { it.id }
+                .sortedByDescending { it.id.toIntOrNull() ?: 0 }
+                .take(COUNT)
+        }
+
+    private suspend fun loadVolumes(
+        ids: List<String>,
+        previous: Map<String, Playlist>,
+    ): List<Playlist> = coroutineScope {
+        ids.map { id ->
+            async {
+                var loaded: Playlist? = null
+                for (attempt in 0 until 3) {
+                    loaded = runCatching { loadVolume(id) }.getOrNull()
+                    if (loaded != null) break
+                    if (attempt < 2) delay(250L * (attempt + 1))
+                }
+                loaded ?: previous[id]
+            }
+        }.awaitAll().filterNotNull()
     }
 
     suspend fun lyric(song: Song): Lyric = withContext(Dispatchers.IO) {
@@ -94,14 +123,11 @@ object IndieApi {
         else -> 0
     }
 
-    private fun volumeIds(flight: String): List<String> =
+    private fun latestVolumeId(flight: String): Int? =
         Regex("\"href\":\"/vol/(\\d+)\"").findAll(flight)
-            .map { it.groupValues[1].toInt() }
+            .mapNotNull { it.groupValues[1].toIntOrNull() }
             .filter { it > 0 }
-            .distinct()
-            .sortedDescending()
-            .map(Int::toString)
-            .toList()
+            .maxOrNull()
 
     private fun parseFlight(html: String): String {
         val re = Regex("self\\.__next_f\\.push\\(\\[1,(\"(?:[^\"\\\\]|\\\\.)*\")\\]\\)")

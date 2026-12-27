@@ -112,17 +112,42 @@ function songFromRaw(raw) {
   };
 }
 
-function volumeIds(flight) {
-  const ids = new Set();
+function latestVolumeId(flight) {
+  let latest = 0;
   for (const match of flight.matchAll(/"href":"\/vol\/(\d+)"/g)) {
-    ids.add(match[1]);
+    const id = Number(match[1]);
+    if (Number.isFinite(id) && id > latest) latest = id;
   }
-  return [...ids]
-    .map(Number)
-    .filter((n) => Number.isFinite(n) && n > 0)
-    .sort((a, b) => b - a)
-    .slice(0, PLAYLIST_COUNT)
-    .map(String);
+  return latest;
+}
+
+function volumeIds(flight) {
+  const latest = latestVolumeId(flight);
+  if (!latest) return [];
+  const count = Math.min(latest, PLAYLIST_COUNT);
+  return Array.from({ length: count }, (_, i) => String(latest - i));
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function loadVolumes(ids, previousById) {
+  return Promise.all(
+    ids.map(async (id) => {
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          return await loadVolume(id);
+        } catch (error) {
+          if (attempt === 2) {
+            if (previousById.has(id)) return previousById.get(id);
+            console.log(`[indie] vol ${id} 失败: ${error.message}`);
+            return null;
+          }
+          await sleep(300 * (attempt + 1));
+        }
+      }
+      return null;
+    })
+  );
 }
 
 async function loadVolume(id) {
@@ -147,22 +172,34 @@ async function loadVolume(id) {
   };
 }
 
-async function buildCatalog() {
+async function buildCatalog(previous = []) {
   const home = await fetchText(HOME_URL);
-  const ids = volumeIds(parseFlight(home));
-  if (!ids.length) throw new Error('首页没有找到歌单');
+  const latest = latestVolumeId(parseFlight(home));
+  if (!latest) throw new Error('首页没有找到歌单');
+  const previousById = new Map(previous.map((p) => [String(p.id), p]));
+  const target = volumeIds(parseFlight(home));
+  const results = (await loadVolumes(target, previousById)).filter(Boolean);
 
-  const results = await Promise.all(
-    ids.map(async (id) => {
-      try {
-        return await loadVolume(id);
-      } catch (error) {
-        console.log(`[indie] vol ${id} 失败: ${error.message}`);
-        return null;
-      }
+  // 某期临时抓取失败时继续向前补足，仍然返回固定的最新 20 期。
+  let cursor = latest - PLAYLIST_COUNT;
+  while (results.length < PLAYLIST_COUNT && cursor > 0) {
+    const batch = Array.from(
+      { length: Math.min(5, cursor) },
+      (_, i) => String(cursor - i)
+    );
+    results.push(...(await loadVolumes(batch, previousById)));
+    cursor -= 5;
+  }
+
+  const seen = new Set();
+  const playlists = results
+    .filter((p) => {
+      if (!p || seen.has(String(p.id))) return false;
+      seen.add(String(p.id));
+      return true;
     })
-  );
-  const playlists = results.filter(Boolean);
+    .sort((a, b) => Number(b.id) - Number(a.id))
+    .slice(0, PLAYLIST_COUNT);
   if (!playlists.length) throw new Error('所有歌单都抓取失败');
   return playlists;
 }
@@ -174,7 +211,7 @@ async function handleCatalog(_req, res) {
     return;
   }
   try {
-    const playlists = await buildCatalog();
+    const playlists = await buildCatalog(cache?.playlists || []);
     cache = { at: now, playlists };
     console.log(`[indie] 目录刷新：${playlists.length} 个歌单`);
     res.json({ ok: true, playlists });

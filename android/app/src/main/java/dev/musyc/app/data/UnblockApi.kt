@@ -39,7 +39,10 @@ object UnblockApi {
 
     private data class CacheEntry(val at: Long, val value: AudioSource)
 
-    /** 解析一首网易云歌曲；所有源并发查询，取检测到的最高码率结果。 */
+    /**
+     * 解析一首网易云歌曲；所有源并发查询，优先高码率，同码率优先已验证可用的咪咕。
+     * 每个候选都会检查直链是否可访问且不是版权提示音频。
+     */
     suspend fun resolve(song: Song): AudioSource? = withContext(Dispatchers.IO) {
         val key = "${song.title}\u0001${song.artists}\u0001${song.durationMs}"
         val now = System.currentTimeMillis()
@@ -50,10 +53,11 @@ object UnblockApi {
             }
         }
 
+        // 顺序即同码率优先级：咪咕 PQ 实测可播放，酷我经常返回 11 秒版权提示音。
         val results = coroutineScope {
             listOf(
-                async { attempt { kuwoFamily(song) } },
                 async { attempt { migu(song) } },
+                async { attempt { kuwoFamily(song) } },
                 async { attempt { kugou(song) } },
             ).awaitAll().filterNotNull()
         }
@@ -80,28 +84,31 @@ object UnblockApi {
     )
 
     private fun kuwoFamily(song: Song): AudioSource? {
-        val hit = kuwoSearch(song) ?: return null
-        val kuwoUrl = kuwoAntiserver(hit.id) ?: return null
-        return AudioSource(
-            url = kuwoUrl,
-            provider = "解灰·酷我",
-            br = 128_000,
-            format = formatFromUrl(kuwoUrl),
-        )
+        for (hit in kuwoCandidates(song)) {
+            val kuwoUrl = kuwoAntiserver(hit.id) ?: continue
+            if (!isUsableAudio(kuwoUrl, song.durationMs)) continue
+            return AudioSource(
+                url = kuwoUrl,
+                provider = "解灰·酷我",
+                br = 128_000,
+                format = formatFromUrl(kuwoUrl),
+            )
+        }
+        return null
     }
 
-    private fun kuwoSearch(song: Song): Hit? {
+    private fun kuwoCandidates(song: Song): List<Hit> {
         // 与 UNM 一致：搜索前把 "歌手 - 歌名" 里的 " - " 去掉（replace 只替换第一处）。
         val keyword = keywordOf(song).replaceFirst(" - ", " ")
         val url = "http://search.kuwo.cn/r.s?&correct=1&vipver=1&stype=comprehensive" +
             "&encoding=utf8&rformat=json&mobi=1&show_copyright_off=1&searchapi=6&all=" +
             enc(keyword)
-        val json = getJson(url, mapOf("User-Agent" to UA_KUWO)) ?: return null
-        val content = json.optJSONArray("content") ?: return null
+        val json = getJson(url, mapOf("User-Agent" to UA_KUWO)) ?: return emptyList()
+        val content = json.optJSONArray("content") ?: return emptyList()
         val absList = content.optJSONObject(1)
             ?.optJSONObject("musicpage")
             ?.optJSONArray("abslist")
-            ?: return null
+            ?: return emptyList()
         val list = mutableListOf<Hit>()
         for (i in 0 until absList.length()) {
             val o = absList.optJSONObject(i) ?: continue
@@ -109,7 +116,14 @@ object UnblockApi {
             if (id.isBlank()) continue
             list.add(Hit(id = id, durationMs = o.optLong("DURATION") * 1000L))
         }
-        return pick(list, song.durationMs)
+        val target = song.durationMs
+        return list.sortedBy {
+            if (it.durationMs > 0 && target > 0) {
+                kotlin.math.abs(it.durationMs - target)
+            } else {
+                Long.MAX_VALUE
+            }
+        }
     }
 
     private fun kuwoAntiserver(id: String): String? {
@@ -163,7 +177,10 @@ object UnblockApi {
             val data = trackJson.optJSONObject("data") ?: continue
             val type = data.optString("audioFormatType")
             val playUrl = data.optString("url")
-            if (type == fmt && (playUrl.startsWith("http://") || playUrl.startsWith("https://"))) {
+            if (type == fmt &&
+                (playUrl.startsWith("http://") || playUrl.startsWith("https://")) &&
+                isUsableAudio(playUrl, song.durationMs)
+            ) {
                 return AudioSource(
                     url = playUrl,
                     provider = "解灰·咪咕",
@@ -208,6 +225,7 @@ object UnblockApi {
                 "&appid=1005&pid=2&cmd=25&behavior=play&album_id=${enc(hit.albumId)}"
             val trackJson = getJson(trackUrl) ?: continue
             val playUrl = parseKugouUrl(trackJson) ?: continue
+            if (!isUsableAudio(playUrl, song.durationMs)) continue
             return AudioSource(
                 url = playUrl,
                 provider = "解灰·酷狗",
@@ -229,6 +247,31 @@ object UnblockApi {
     }
 
     // ---------- 公共 ----------
+
+    /** 拦截酷我常见的 11 秒版权提示音（同一路径 588957081.mp3）。 */
+    private fun isUsableAudio(url: String, targetMs: Long): Boolean {
+        if (url.contains("588957081")) return false
+        val size = probeContentLength(url)
+        if (size != null && size > 0 && targetMs > 0) {
+            // 按 24kbps 估算最短应有大小；提示音通常只有一百多 KB。
+            val minSize = targetMs / 1000 * 3_000
+            if (size < minSize) return false
+        }
+        return true
+    }
+
+    private fun probeContentLength(url: String): Long? = try {
+        val request = Request.Builder()
+            .url(url)
+            .head()
+            .header("User-Agent", UA_KUWO)
+            .build()
+        client.newCall(request).execute().use { resp ->
+            if (!resp.isSuccessful) null else resp.header("Content-Length")?.toLongOrNull()
+        }
+    } catch (_: Exception) {
+        null
+    }
 
     private fun pick(list: List<Hit>, targetMs: Long): Hit? {
         if (list.isEmpty()) return null

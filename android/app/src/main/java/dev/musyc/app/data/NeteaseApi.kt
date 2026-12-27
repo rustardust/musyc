@@ -116,7 +116,8 @@ object NeteaseApi {
         if (ids.isEmpty()) return@withContext emptyList()
         val out = mutableListOf<Song>()
         ids.chunked(100).forEach { chunk ->
-            val data = JSONObject().put("c", "[" + chunk.joinToString(",") { "\"$it\"" } + "]")
+            val c = chunk.joinToString(",", "[", "]") { "{\"id\":\"$it\"}" }
+            val data = JSONObject().put("c", c)
             val json = post("/weapi/v3/song/detail", data)
             val songs = json.optJSONArray("songs") ?: JSONArray()
             for (i in 0 until songs.length()) {
