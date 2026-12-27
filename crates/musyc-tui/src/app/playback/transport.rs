@@ -204,7 +204,7 @@ impl App {
         self.volume = volume.clamp(0.0, 1.5);
         self.cfg.player.volume = self.volume;
         self.engine.send(Cmd::Volume(self.volume));
-        self.toast("音量");
+        self.toast(format!("音量：{}%", (self.volume * 100.0).round() as u32));
         self.sync_mpris(true);
     }
 }

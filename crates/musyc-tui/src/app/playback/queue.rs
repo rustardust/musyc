@@ -116,7 +116,7 @@ impl App {
     pub(in crate::app) fn set_mode(&mut self, mode: PlayMode) {
         self.mode = mode;
         self.cfg.player.mode = mode;
-        self.toast("模式");
+        self.toast(format!("播放模式：{}", mode.label()));
         self.sync_mpris(true);
     }
 
