@@ -66,7 +66,8 @@ fun LyricsScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp)
-                .metalPanel(radius = 12.dp),
+                .metalPanel(radius = 12.dp)
+                .background(Color.Black.copy(alpha = 0.30f)),
         ) {
             when {
                 loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

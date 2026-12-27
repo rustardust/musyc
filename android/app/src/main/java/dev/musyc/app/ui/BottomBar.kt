@@ -59,7 +59,7 @@ fun MusycBottomBar(
         modifier = modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
-            .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 20.dp),
+            .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 14.dp),
     ) {
         Row(
             modifier = Modifier
