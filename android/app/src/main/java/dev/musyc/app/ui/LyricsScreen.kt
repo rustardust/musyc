@@ -67,7 +67,7 @@ fun LyricsScreen(
                 if (!loading && hasLyric) {
                     val translated = lyric?.hasTranslation == true
                     Text(
-                        text = if (translated) "译文" else "翻译",
+                        text = "译文",
                         color = if (translated && showTranslation) Amber else Paper,
                         fontFamily = PixelFontFamily,
                         fontSize = 12.sp,

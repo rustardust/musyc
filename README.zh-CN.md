@@ -73,7 +73,7 @@ musyc 不是大而全的曲库搜索引擎，而是围绕「选一张歌单听�
   - FMA 与街声 Alternative 默认收在「歌单源」面板中，可按需添加。点首页右上角 **打开**，选择 **歌单源** 即可增删内置源或导入桌面端格式的 `.toml`；新添加的歌单源默认排在首位。
 - **搜索**：歌曲 / 歌单切换，各最多返回 50 条结果；按回车或点 **搜索** 后会自动收起输入法。打开网易云歌单后可以一键加入首页歌单源，并默认排到首位。
 - **打开链接**：在「打开」对话框中粘贴网易云歌曲 / 歌单链接或 ID、本地音频 URI 或 M3U 列表。
-- **全页歌词**：带时间戳的 LRC 自动滚动并居中当前句，支持纯文本歌词、切歌自动刷新，以及右上角译文按钮。有译文时默认显示译文，按钮为黄色 **译文**，点击变白并隐藏译文，再次点击恢复；尚无译文时按钮显示 **翻译**，点击后尝试在网易云匹配译文。
+- **全页歌词**：带时间戳的 LRC 自动滚动并居中当前句，支持纯文本歌词、切歌自动刷新，以及右上角 **译文** 按钮。有译文时默认显示译文，按钮为黄色，点击变白并隐藏译文，再次点击恢复；尚无译文时点击 **译文** 会尝试在网易云匹配译文。
 - **本地音乐**：
   - 固定目录：共享存储下的 **`Music/musyc/`**（通常为 `/storage/emulated/0/Music/musyc/`）。
   - 应用启动时与进入 **本地** 栏时自动扫描；复制新文件后可点右上角 **刷新**。
@@ -88,7 +88,7 @@ musyc 不是大而全的曲库搜索引擎，而是围绕「选一张歌单听�
 
 #### Android 安装与构建
 
-- 从 [Releases](https://github.com/rustardust/musyc/releases/latest) 下载最新安装包（当前发布：**`musyc-0.5.8.apk`**）。
+- 从 [Releases](https://github.com/rustardust/musyc/releases/latest) 下载最新安装包（当前发布：**`musyc-0.5.9.apk`**）。
 - 在手机上允许「安装未知来源应用」后安装。
 - 从 **0.4.7** 起更换了签名密钥；如果已安装使用旧签名的版本（例如 0.4.5），需要先卸载旧版。
 - 源码构建需要 JDK 21 与 Android SDK platform 35：
@@ -100,7 +100,7 @@ cd android
 ./gradlew :app:assembleRelease    # Release APK（检测到 android/keystore.properties 时使用其签名）
 ```
 
-产物分别位于 `android/app/build/outputs/apk/debug/app-debug.apk` 与 `android/app/build/outputs/apk/release/app-release.apk`。当前版本：**0.5.8（versionCode 20）**。
+产物分别位于 `android/app/build/outputs/apk/debug/app-debug.apk` 与 `android/app/build/outputs/apk/release/app-release.apk`。当前版本：**0.5.9（versionCode 21）**。
 
 ## 桌面端安装
 
