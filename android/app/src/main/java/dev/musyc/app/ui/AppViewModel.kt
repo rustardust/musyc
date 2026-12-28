@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 
 sealed interface Screen {
     data object Home : Screen
@@ -160,6 +161,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     init {
         loadHome()
         checkUpdate()
+        // 播放歌曲变化时，如果停留在歌词页则重新加载歌词。
+        viewModelScope.launch {
+            var lastSong: Song? = null
+            PlaybackManager.state.collect { state ->
+                val song = state.song
+                if (song?.id != lastSong?.id || song?.source != lastSong?.source) {
+                    lastSong = song
+                    if (_stack.value.lastOrNull() is Screen.Lyrics) {
+                        if (song == null) {
+                            lyricsJob?.cancel()
+                            _lyrics.value = null
+                            _lyricsLoading.value = false
+                        } else {
+                            loadLyrics(song)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private fun checkUpdate() {
@@ -750,6 +770,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private var lyricsJob: kotlinx.coroutines.Job? = null
+    private var translationJob: kotlinx.coroutines.Job? = null
 
     /** 打开全页歌词；重复点击同一页时仅刷新，不再叠栈。 */
     /** 点击播放条：当前在歌词页就收起，否则打开全页歌词。 */
@@ -761,12 +782,64 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val song = PlaybackManager.state.value.song ?: return
         _playerOpen.value = false
         if (_stack.value.lastOrNull() !is Screen.Lyrics) push(Screen.Lyrics)
+        loadLyrics(song)
+    }
+
+    private fun loadLyrics(song: Song) {
+        translationJob?.cancel()
         _lyrics.value = null
         _lyricsLoading.value = true
         lyricsJob?.cancel()
         lyricsJob = viewModelScope.launch {
             _lyrics.value = runCatching { Repository.lyric(song, getApplication()) }.getOrNull()
             _lyricsLoading.value = false
+        }
+    }
+
+    /** 为当前歌词查找并合并翻译歌词（本地/其他来源通过网易搜索补查）。 */
+    fun requestTranslation() {
+        val current = _lyrics.value ?: return
+        if (current.hasTranslation) return
+        val song = PlaybackManager.state.value.song ?: return
+        translationJob?.cancel()
+        translationJob = viewModelScope.launch {
+            val base = _lyrics.value ?: return@launch
+            if (base.hasTranslation) return@launch
+            val found = runCatching {
+                val target = if (song.source == Source.NETEASE) {
+                    song
+                } else {
+                    val query = listOf(song.title, song.artists.substringBefore('/').trim())
+                        .filter { it.isNotBlank() }
+                        .joinToString(" ")
+                    val list = NeteaseApi.searchSongs(query, 5)
+                    list.firstOrNull { it.title.trim().equals(song.title.trim(), ignoreCase = true) }
+                        ?: list.firstOrNull()
+                }
+                target?.let { NeteaseApi.lyric(it.id) }
+            }.getOrNull()
+            val translated = found?.lines?.filter { it.translation.isNotBlank() }.orEmpty()
+            if (translated.isEmpty()) {
+                _messages.tryEmit("暂无翻译")
+                return@launch
+            }
+            val latest = _lyrics.value ?: return@launch
+            val byText = translated.associate { it.text.trim() to it.translation }
+            val byTime = translated.associateBy({ it.atMs }, { it.translation })
+            val merged = latest.lines.map { line ->
+                val translation = byText[line.text.trim()]
+                    ?: byTime[line.atMs]
+                    ?: translated.minByOrNull { abs(it.atMs - line.atMs) }
+                        ?.takeIf { abs(it.atMs - line.atMs) <= 200 }
+                        ?.translation
+                    ?: ""
+                line.copy(translation = translation)
+            }
+            if (merged.any { it.translation.isNotBlank() }) {
+                _lyrics.value = latest.copy(lines = merged)
+            } else {
+                _messages.tryEmit("暂无翻译")
+            }
         }
     }
 

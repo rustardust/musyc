@@ -1,6 +1,8 @@
 package dev.musyc.app.ui
 
 import android.Manifest
+import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -91,6 +93,8 @@ fun MusycRoot(vm: AppViewModel) {
     var linkOpen by remember { mutableStateOf(false) }
     var sourceManageOpen by remember { mutableStateOf(false) }
     var linkText by remember { mutableStateOf("") }
+    val privacyPrefs = remember { context.getSharedPreferences("musyc_privacy", Context.MODE_PRIVATE) }
+    var privacyAccepted by remember { mutableStateOf(privacyPrefs.getBoolean("accepted", false)) }
 
     LaunchedEffect(Unit) {
         vm.messages.collect { snackbar.showSnackbar(it) }
@@ -258,10 +262,8 @@ fun MusycRoot(vm: AppViewModel) {
                 when (val screen = current) {
                     Screen.Home -> HomeScreen(
                         slots = home,
-                        playing = player.song != null && player.playing,
                         onRefresh = { vm.loadHome(force = true) },
                         onOpenLink = { linkOpen = true },
-                        onManageSources = { sourceManageOpen = true },
                         onOpen = vm::openSlot,
                         deck = deck,
                     )
@@ -318,6 +320,7 @@ fun MusycRoot(vm: AppViewModel) {
                         title = player.song?.title.orEmpty(),
                         artist = player.song?.artists.orEmpty(),
                         onBack = { vm.back() },
+                        onRequestTranslation = vm::requestTranslation,
                         deck = deck,
                     )
                     Screen.Recent -> SongsScreen(
@@ -417,11 +420,22 @@ fun MusycRoot(vm: AppViewModel) {
                 }
             },
             dismissButton = {
-                TextButton(
-                    onClick = { linkOpen = false },
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                ) {
-                    Text("取消", color = Muted, fontSize = 12.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        onClick = {
+                            linkOpen = false
+                            sourceManageOpen = true
+                        },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                    ) {
+                        Text("歌单源", color = Amber, fontSize = 12.sp)
+                    }
+                    TextButton(
+                        onClick = { linkOpen = false },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                    ) {
+                        Text("取消", color = Muted, fontSize = 12.sp)
+                    }
                 }
             },
         )
@@ -461,6 +475,15 @@ fun MusycRoot(vm: AppViewModel) {
                 vm.dismissUpdate()
             },
             onDismiss = vm::dismissUpdate,
+        )
+    }
+    if (!privacyAccepted) {
+        PrivacyDialog(
+            onAgree = {
+                privacyPrefs.edit().putBoolean("accepted", true).apply()
+                privacyAccepted = true
+            },
+            onDecline = { (context as? Activity)?.finishAffinity() },
         )
     }
 }

@@ -40,7 +40,11 @@ data class Playlist(
     val songs: List<Song> = emptyList(),
 )
 
-data class LyricLine(val atMs: Long, val text: String)
+data class LyricLine(
+    val atMs: Long,
+    val text: String,
+    val translation: String = "",
+)
 
 data class Lyric(
     val lines: List<LyricLine>,
@@ -49,4 +53,5 @@ data class Lyric(
     val raw: String = "",
 ) {
     val synced: Boolean get() = lines.isNotEmpty()
+    val hasTranslation: Boolean get() = lines.any { it.translation.isNotBlank() }
 }

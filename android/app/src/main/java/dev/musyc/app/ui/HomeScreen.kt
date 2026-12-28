@@ -47,10 +47,8 @@ import dev.musyc.app.ui.theme.PixelFontFamily
 @Composable
 fun HomeScreen(
     slots: List<HomeSlot>,
-    playing: Boolean,
     onRefresh: () -> Unit,
     onOpenLink: () -> Unit,
-    onManageSources: () -> Unit,
     onOpen: (HomeSlot) -> Unit,
     deck: @Composable () -> Unit,
     modifier: Modifier = Modifier,
@@ -64,8 +62,6 @@ fun HomeScreen(
         deck()
         CollectionContent(
             slots = slots,
-            playing = playing,
-            onManageSources = onManageSources,
             onOpen = onOpen,
             modifier = Modifier
                 .weight(1f)
@@ -113,7 +109,7 @@ private fun BrandRow(
         ) {
             Text(
                 text = "刷新",
-                color = Amber,
+                color = Paper,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -124,57 +120,21 @@ private fun BrandRow(
 @Composable
 private fun CollectionContent(
     slots: List<HomeSlot>,
-    playing: Boolean,
-    onManageSources: () -> Unit,
     onOpen: (HomeSlot) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val trailing = if (playing) "PLAYING" else "SOURCES"
-    Column(modifier = modifier.fillMaxSize()) {
-        // 歌单源入口固定在滚动列表上方，滑动歌单源时保持不动。
-        CollectionHeader(
-            text = "",
-            trailing = trailing,
-            actions = {
-                HeaderActionButton(text = "歌单源", accent = true, onClick = onManageSources)
-            },
-            modifier = Modifier.padding(top = 8.dp),
-        )
-        Spacer(Modifier.height(4.dp))
-        LazyColumn(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentPadding = PaddingValues(bottom = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            itemsIndexed(slots, key = { index, _ -> "slot-$index" }) { index, slot ->
-                SlotCard(
-                    number = index + 1,
-                    slot = slot,
-                    onClick = { onOpen(slot) },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun HeaderActionButton(text: String, accent: Boolean, onClick: () -> Unit) {
-    val color = if (accent) Amber else Paper.copy(alpha = 0.82f)
-    Box(
-        modifier = Modifier
-            .clickable(onClick = onClick)
-            .padding(horizontal = 5.dp, vertical = 3.dp),
-        contentAlignment = Alignment.Center,
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
-        Text(
-            text = text,
-            color = color,
-            fontFamily = PixelFontFamily,
-            fontSize = 11.sp,
-            maxLines = 1,
-        )
+        itemsIndexed(slots, key = { index, _ -> "slot-$index" }) { index, slot ->
+            SlotCard(
+                number = index + 1,
+                slot = slot,
+                onClick = { onOpen(slot) },
+            )
+        }
     }
 }
 

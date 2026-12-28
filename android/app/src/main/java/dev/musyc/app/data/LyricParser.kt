@@ -1,6 +1,7 @@
 package dev.musyc.app.data
 
 import java.util.TreeMap
+import kotlin.math.abs
 
 object LyricParser {
     private val timeTag = Regex("\\[(\\d{1,2}):(\\d{1,2})(?:[.:](\\d{1,3}))?]")
@@ -17,14 +18,20 @@ object LyricParser {
             if (text.isEmpty()) return@forEach
             tags.forEach { tag ->
                 val ms = toMs(tag.groupValues)
-                val line = trans[ms]?.let { "$text  $it" } ?: text
-                map.getOrPut(ms) { mutableListOf() }.add(line)
+                map.getOrPut(ms) { mutableListOf() }.add(text)
             }
         }
         if (!sawTag) {
             return Lyric(emptyList(), lrc.trim(), lrc.trim())
         }
-        val lines = map.map { (at, texts) -> LyricLine(at, texts.joinToString(" ")) }
+        val lines = map.map { (at, texts) ->
+            val translated = trans[at] ?: trans.entries
+                .minByOrNull { abs(it.key - at) }
+                ?.takeIf { abs(it.key - at) <= 180 }
+                ?.value
+                .orEmpty()
+            LyricLine(at, texts.joinToString(" "), translated)
+        }
         return Lyric(lines, raw = lrc)
     }
 

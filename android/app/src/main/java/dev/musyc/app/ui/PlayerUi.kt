@@ -206,7 +206,7 @@ private fun CompactPlayerPanel(
                 compact = true,
                 modifier = Modifier
                     .weight(1f)
-                    .height(78.dp),
+                    .height(84.dp),
             )
         }
         Spacer(Modifier.height(4.dp))
@@ -253,15 +253,13 @@ private fun CompactPlayerPanel(
                     iconSize = 22.dp,
                 )
             }
-            Box(Modifier.weight(1.25f), contentAlignment = Alignment.Center) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 TransportButton(
                     kind = if (state.playing) TransportKind.Pause else TransportKind.Play,
                     onClick = onToggle,
                     enabled = hasSong,
-                    tint = Amber,
-                    iconSize = 30.dp,
-                    buttonSize = 54.dp,
-                    glow = true,
+                    tint = Paper,
+                    iconSize = 22.dp,
                 )
             }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -397,15 +395,13 @@ private fun WidePlayerPanel(
                             iconSize = 24.dp,
                         )
                     }
-                    Box(Modifier.weight(1.25f), contentAlignment = Alignment.Center) {
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                         TransportButton(
                             kind = if (state.playing) TransportKind.Pause else TransportKind.Play,
                             onClick = onToggle,
                             enabled = hasSong,
-                            tint = Amber,
-                            iconSize = 32.dp,
-                            buttonSize = 58.dp,
-                            glow = true,
+                            tint = Paper,
+                            iconSize = 24.dp,
                         )
                     }
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -472,19 +468,17 @@ private fun LyricsButton(
 ) {
     Box(
         modifier = Modifier
-            .size(40.dp)
-            .clip(RoundedCornerShape(6.dp))
-            .metalPanel(6.dp)
-            .border(1.dp, Color(0xFF5C5D58), RoundedCornerShape(6.dp))
+            .size(44.dp)
+            .clip(CircleShape)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = "词",
-            color = if (enabled) Paper else Muted.copy(alpha = 0.4f),
+            color = if (enabled) Paper else Paper.copy(alpha = 0.35f),
             fontFamily = PixelFontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 14.sp,
+            fontSize = 15.sp,
         )
     }
 }

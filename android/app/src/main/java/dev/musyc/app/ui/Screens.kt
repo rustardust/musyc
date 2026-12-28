@@ -102,7 +102,7 @@ fun SongsScreen(
                 ) {
                     Text(
                         text = "刷新",
-                        color = Amber,
+                        color = Paper,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -423,7 +423,6 @@ fun IndieScreen(
     Column(modifier.fillMaxSize()) {
         RetroTopBar(
             title = "雀乐推荐",
-            eyebrow = "INDIE.CN · VOLUMES",
             onBack = onBack,
             actions = {
                 TextButton(
@@ -432,7 +431,7 @@ fun IndieScreen(
                 ) {
                     Text(
                         text = "刷新",
-                        color = Amber,
+                        color = Paper,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -470,15 +469,8 @@ fun IndieScreen(
             }
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 24.dp),
+                contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp),
             ) {
-                item(key = "indie-header") {
-                    CollectionHeader(
-                        text = "最新期刊 · ${state.playlists.size}",
-                        trailing = if (state.loading) "LOADING" else "INDIE.CN",
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                }
                 itemsIndexed(state.playlists) { index, playlist ->
                     PlaylistCard(
                         playlist = playlist,

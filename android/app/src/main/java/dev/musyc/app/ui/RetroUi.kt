@@ -5,6 +5,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,13 +33,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,6 +63,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -285,7 +290,6 @@ fun TransportButton(
     iconSize: Dp = 22.dp,
     buttonSize: Dp = 48.dp,
     enabled: Boolean = true,
-    glow: Boolean = false,
 ) {
     Box(
         modifier = modifier
@@ -294,17 +298,6 @@ fun TransportButton(
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        if (glow && enabled) {
-            Canvas(Modifier.matchParentSize()) {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(tint.copy(alpha = 0.28f), Color.Transparent),
-                        radius = size.minDimension / 2f,
-                    ),
-                    radius = size.minDimension / 2f,
-                )
-            }
-        }
         TransportIcon(
             kind = kind,
             tint = if (enabled) tint else tint.copy(alpha = 0.35f),
@@ -320,7 +313,7 @@ fun CassetteArt(
     modifier: Modifier = Modifier,
     miniature: Boolean = false,
 ) {
-    BoxWithConstraints(modifier.aspectRatio(1.5f).metalPanel(10.dp)) {
+    BoxWithConstraints(modifier.aspectRatio(1.42f).metalPanel(10.dp)) {
         val panelWidth = maxWidth
         val panelHeight = maxHeight
         val small = miniature || panelWidth < 160.dp
@@ -402,10 +395,10 @@ fun CassetteArt(
             Canvas(Modifier.matchParentSize()) {
                 val w = size.width
                 val h = size.height
-                val housingW = w * 0.58f
+                val housingW = w * 0.62f
                 val housingH = h * 0.35f
                 val left = (w - housingW) / 2f
-                val top = h * 0.46f
+                val top = h * 0.47f
                 drawRoundRect(
                     color = Color(0xF2161210),
                     topLeft = Offset(left, top),
@@ -419,10 +412,10 @@ fun CassetteArt(
                     cornerRadius = CornerRadius(h * 0.07f),
                     style = Stroke(width = w * 0.008f),
                 )
-                val r = housingH * 0.34f
+                val r = housingH * 0.36f
                 val centers = listOf(
-                    Offset(w * 0.365f, top + housingH * 0.50f),
-                    Offset(w * 0.635f, top + housingH * 0.50f),
+                    Offset(w * 0.345f, top + housingH * 0.50f),
+                    Offset(w * 0.655f, top + housingH * 0.50f),
                 )
                 centers.forEach { c ->
                     drawCircle(Color(0xFF070605), r * 1.05f, c)
@@ -554,34 +547,27 @@ fun SpectrumView(
 
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(5.dp))
-            .background(Color(0xFF08090A))
-            .border(1.dp, Color(0xFF30312E), RoundedCornerShape(5.dp))
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color(0xFF070809))
+            .border(1.dp, Color(0xFF30312E), RoundedCornerShape(6.dp))
             .padding(horizontal = 8.dp, vertical = 6.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Eyebrow("60 HZ", size = if (compact) 7 else 8, color = Color(0xFF8E8C87))
-            Spacer(Modifier.weight(1f))
-            Eyebrow("AUDIO SPECTRUM", size = if (compact) 7 else 8, color = Color(0xFF8E8C87))
-            Spacer(Modifier.weight(1f))
-            Eyebrow("16 KHZ", size = if (compact) 7 else 8, color = Color(0xFF8E8C87))
-        }
-        Spacer(Modifier.height(4.dp))
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
         ) {
             val cols = AudioSpectrum.BAND_COUNT
-            val rows = if (compact) 8 else 14
+            val rows = if (compact) 10 else 16
             val gap = 1.dp.toPx()
             val cellW = (size.width - gap * (cols - 1)) / cols
             val cellH = (size.height - gap * (rows - 1)) / rows
-            val low = Color(0xFFFFBE53)
-            val high = Color(0xFFFF562C)
-            val off = Color(0xFF251C13)
+            val low = Color(0xFFFFB84F)
+            val high = Color(0xFFFF542B)
+            val off = Color(0xFF241B12)
+            val radius = CornerRadius(0.7.dp.toPx())
             for (c in 0 until cols) {
-                val level = frame.getOrElse(c) { 0f }
+                val level = frame.getOrElse(c) { 0f }.coerceIn(0f, 1f)
                 val lit = (level * rows).toInt().coerceIn(0, rows)
                 val tint = lerp(low, high, c.toFloat() / (cols - 1))
                 for (r in 0 until rows) {
@@ -591,10 +577,18 @@ fun SpectrumView(
                         color = if (r < lit) tint else off,
                         topLeft = Offset(x, y),
                         size = Size(cellW, cellH),
-                        cornerRadius = CornerRadius(1.dp.toPx()),
+                        cornerRadius = radius,
                     )
                 }
             }
+        }
+        Spacer(Modifier.height(4.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Eyebrow("60 Hz", size = if (compact) 7 else 8, color = Color(0xFF8E8C87))
+            Spacer(Modifier.weight(1f))
+            Eyebrow("AUDIO SPECTRUM", size = if (compact) 7 else 8, color = Color(0xFF8E8C87))
+            Spacer(Modifier.weight(1f))
+            Eyebrow("16 kHz", size = if (compact) 7 else 8, color = Color(0xFF8E8C87))
         }
     }
 }
@@ -609,32 +603,90 @@ fun RetroProgress(
     var dragging by remember { mutableStateOf(false) }
     var local by remember { mutableFloatStateOf(0f) }
     val shown = if (dragging) local else value.coerceIn(0f, 1f)
-    Slider(
-        value = shown,
-        onValueChange = {
-            if (enabled) {
-                dragging = true
-                local = it.coerceIn(0f, 1f)
-            }
-        },
-        onValueChangeFinished = {
-            if (dragging) {
-                dragging = false
-                onSeekFinished(local)
-            }
-        },
-        enabled = enabled,
-        valueRange = 0f..1f,
-        modifier = modifier.height(26.dp),
-        colors = SliderDefaults.colors(
-            thumbColor = Color(0xFFDED2BD),
-            activeTrackColor = Amber,
-            inactiveTrackColor = Color(0xFF41413D),
-            disabledThumbColor = Color(0xFF5A5752),
-            disabledActiveTrackColor = Color(0xFF4A3B2F),
-            disabledInactiveTrackColor = Color(0xFF31322F),
-        ),
-    )
+    var widthPx by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    val thumbRadius = with(density) { 8.dp.toPx() }
+    fun fractionAt(x: Float): Float {
+        val usable = (widthPx - thumbRadius * 2).coerceAtLeast(1f)
+        return ((x - thumbRadius) / usable).coerceIn(0f, 1f)
+    }
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(28.dp)
+            .onSizeChanged { widthPx = it.width }
+            .pointerInput(enabled, widthPx) {
+                if (!enabled) return@pointerInput
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    dragging = true
+                    local = fractionAt(down.position.x)
+                    drag(down.id) { change ->
+                        local = fractionAt(change.position.x)
+                        change.consume()
+                    }
+                    dragging = false
+                    onSeekFinished(local)
+                }
+            },
+    ) {
+        val r = 8.dp.toPx()
+        val x0 = r
+        val x1 = size.width - r
+        val cy = size.height / 2f
+        val trackH = 4.dp.toPx()
+        val cx = x0 + (x1 - x0) * shown
+        val inactive = if (enabled) Color(0xFF474641) else Color(0xFF31322F)
+        drawRoundRect(
+            color = inactive,
+            topLeft = Offset(x0, cy - trackH / 2f),
+            size = Size((x1 - x0).coerceAtLeast(1f), trackH),
+            cornerRadius = CornerRadius(trackH / 2f),
+        )
+        if (cx > x0) {
+            val fill = Brush.horizontalGradient(
+                colors = if (enabled) {
+                    listOf(Color(0xFFFFC87D), Color(0xFFFF9846), Color(0xFFDD5E2C))
+                } else {
+                    listOf(Color(0xFF4A3B2F), Color(0xFF493426))
+                },
+                startX = x0,
+                endX = x1,
+            )
+            drawRoundRect(
+                brush = fill,
+                topLeft = Offset(x0, cy - trackH / 2f),
+                size = Size((cx - x0).coerceAtLeast(trackH), trackH),
+                cornerRadius = CornerRadius(trackH / 2f),
+            )
+        }
+        if (enabled) {
+            drawCircle(
+                color = Color.Black.copy(alpha = 0.45f),
+                radius = r + 1.dp.toPx(),
+                center = Offset(cx, cy + 1.2.dp.toPx()),
+            )
+        }
+        drawCircle(
+            brush = Brush.verticalGradient(
+                colors = if (enabled) {
+                    listOf(Color(0xFFFFF8EA), Color(0xFFC8BBA4))
+                } else {
+                    listOf(Color(0xFF8B867C), Color(0xFF5E5A52))
+                },
+                startY = cy - r,
+                endY = cy + r,
+            ),
+            radius = r,
+            center = Offset(cx, cy),
+        )
+        drawCircle(
+            color = if (enabled) Color(0xFF3F3A32) else Color(0xFF2E2D2A),
+            radius = r,
+            center = Offset(cx, cy),
+            style = Stroke(width = 1.dp.toPx()),
+        )
+    }
 }
 
 @Composable
