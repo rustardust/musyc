@@ -44,6 +44,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -230,6 +232,13 @@ fun SearchScreen(
     var text by remember { mutableStateOf(state.query) }
     var menuOpen by remember { mutableStateOf(false) }
     val mode = state.mode
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val submitSearch = {
+        keyboard?.hide()
+        focusManager.clearFocus()
+        onSearch(text.trim(), mode)
+    }
     Column(modifier.fillMaxSize()) {
         RetroTopBar(
             title = "搜索",
@@ -288,6 +297,8 @@ fun SearchScreen(
                             },
                             onClick = {
                                 menuOpen = false
+                                keyboard?.hide()
+                                focusManager.clearFocus()
                                 onSearch(text.trim(), item)
                             },
                         )
@@ -315,7 +326,7 @@ fun SearchScreen(
                     )
                 },
                 trailingIcon = {
-                    IconButton(onClick = { onSearch(text.trim(), mode) }) {
+                    IconButton(onClick = submitSearch) {
                         Text(
                             text = "搜索",
                             color = Amber,
@@ -342,7 +353,7 @@ fun SearchScreen(
                     unfocusedTrailingIconColor = Amber,
                 ),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { onSearch(text.trim(), mode) }),
+                keyboardActions = KeyboardActions(onSearch = { submitSearch() }),
             )
         }
         val empty = if (mode == SearchMode.SONGS) state.results.isEmpty() else state.playlists.isEmpty()
