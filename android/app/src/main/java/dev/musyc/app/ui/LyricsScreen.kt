@@ -1,5 +1,6 @@
 package dev.musyc.app.ui
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -51,7 +53,11 @@ fun LyricsScreen(
     deck: @Composable () -> Unit = {},
 ) {
     val hasLyric = lyric != null && (lyric.lines.isNotEmpty() || lyric.plain.isNotBlank())
-    var showTranslation by remember(lyric) { mutableStateOf(true) }
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("musyc_ui", Context.MODE_PRIVATE) }
+    var showTranslation by remember {
+        mutableStateOf(prefs.getBoolean("lyrics_translation_visible", true))
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -73,7 +79,20 @@ fun LyricsScreen(
                         fontSize = 12.sp,
                         modifier = Modifier
                             .clickable {
-                                if (translated) showTranslation = !showTranslation else onRequestTranslation()
+                                if (translated) {
+                                    showTranslation = !showTranslation
+                                    prefs.edit()
+                                        .putBoolean("lyrics_translation_visible", showTranslation)
+                                        .apply()
+                                } else {
+                                    if (!showTranslation) {
+                                        showTranslation = true
+                                        prefs.edit()
+                                            .putBoolean("lyrics_translation_visible", true)
+                                            .apply()
+                                    }
+                                    onRequestTranslation()
+                                }
                             }
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                     )

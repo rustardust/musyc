@@ -73,7 +73,7 @@ Both clients work without an account. Put on a playlist, let it play, and keep t
   - FMA and StreetVoice Alternative are hidden by default and can be added from the **歌单源** manager. Press **打开** in the top-right corner of the home screen and choose **歌单源** to add or remove built-in sources or import a desktop-compatible `.toml` source. Newly added playlist sources are placed first in the list.
 - **Search**: switch between songs and playlists; each returns up to 50 results; pressing Enter or the **搜索** button hides the keyboard after searching. Open a NetEase playlist and add it to your home sources with one tap; the added source is placed first.
 - **Open links**: paste a NetEase song/playlist link or ID, a local audio URI or an M3U list from the **打开** dialog.
-- **Full-screen lyrics**: synced LRC with automatic scrolling, plain-text fallback, automatic reload when the track changes and a **译文** button in the top-right corner. NetEase tracks with translations show them automatically with the button in amber; tap it to turn the button white and hide the translation, or tap again to show it. When no translation is loaded, tapping **译文** requests a match from NetEase.
+- **Full-screen lyrics**: synced LRC with automatic scrolling, plain-text fallback, automatic reload when the track changes and a **译文** button in the top-right corner. NetEase tracks with translations show them automatically with the button in amber; tap it to turn the button white and hide the translation, or tap again to show it. The visibility choice is remembered across songs and app restarts. When no translation is loaded, tapping **译文** requests a match from NetEase.
 - **Local music**:
   - Fixed directory: **`Music/musyc/`** inside shared storage (usually `/storage/emulated/0/Music/musyc/`).
   - Scanned automatically at startup and when entering the **本地** tab; use **刷新** to rescan after copying files.
@@ -88,7 +88,7 @@ Both clients work without an account. Put on a playlist, let it play, and keep t
 
 #### Android installation & build
 
-- Download the latest APK from [Releases](https://github.com/rustardust/musyc/releases/latest) — current release: **`musyc-0.5.9.apk`**.
+- Download the latest APK from [Releases](https://github.com/rustardust/musyc/releases/latest) — current release: **`musyc-0.5.10.apk`**.
 - Enable “Install unknown apps” for your browser/file manager and install it.
 - Starting with **0.4.7** the app uses a new signing key. If you have an older build signed with the previous key (e.g. 0.4.5), uninstall it first.
 - Build from source (requires JDK 21 and Android SDK platform 35):
@@ -100,7 +100,7 @@ cd android
 ./gradlew :app:assembleRelease    # release APK (uses android/keystore.properties if present)
 ```
 
-Outputs are written to `android/app/build/outputs/apk/debug/app-debug.apk` and `android/app/build/outputs/apk/release/app-release.apk`. Current version: **0.5.9 (versionCode 21)**.
+Outputs are written to `android/app/build/outputs/apk/debug/app-debug.apk` and `android/app/build/outputs/apk/release/app-release.apk`. Current version: **0.5.10 (versionCode 22)**.
 
 ## Desktop installation
 

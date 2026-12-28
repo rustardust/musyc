@@ -7,7 +7,7 @@ The standalone Android client of [musyc](../README.md) — Kotlin, Jetpack Compo
 - Retro cassette deck with real-time spectrum, custom progress control and transport buttons; fixed deck across pages and four-tab navigation (**唱机 / 搜索 / 本地 / 最近**).
 - Seven built-in playlist sources: 网易原创, 街声推荐, 街声 Alternative, 雀乐推荐 (latest 20 issues), Audius 本周, Jamendo 创作歌手 and FMA 本周排行. FMA and StreetVoice Alternative are hidden by default and can be added from **打开 → 歌单源**; newly added sources are placed first in the home list, and custom desktop-compatible `.toml` sources can also be imported there.
 - NetEase song and playlist search (up to 50 results each); open links, IDs, local audio URIs and M3U lists; add an opened NetEase playlist to the home sources.
-- Full-screen lyrics with synced LRC scrolling, plain-text fallback, automatic reload on track change and a **译文** button. Translations are shown by default with the button in amber; tap to turn it white and hide them. Without a translation, tapping **译文** attempts a NetEase match.
+- Full-screen lyrics with synced LRC scrolling, plain-text fallback, automatic reload on track change and a **译文** button. Translations are shown by default with the button in amber; tap to turn it white and hide them. The visibility choice is remembered across songs and app restarts. Without a translation, tapping **译文** attempts a NetEase match.
 - Local music fixed to **`Music/musyc/`** (`/storage/emulated/0/Music/musyc/`): automatic scan, refresh, embedded-lyrics reading, and MP3/FLAC tag enrichment that writes a new tagged copy (title, artist, album, cover and LRC lyrics) without touching the original.
 - Download the current song to `Music/musyc/` with embedded tags and timestamped lyrics; StreetVoice HLS streams are not downloadable.
 - Native NetEase unblocking (Kuwo → Migu → Kugou → official 30-second preview), background playback, notification/lock-screen/Quick Settings media card with artwork, queue, four play modes, seek, sleep timer and automatic skip.
@@ -23,7 +23,7 @@ cd android
 ./gradlew :app:assembleRelease   # uses android/keystore.properties when present
 ```
 
-APKs: `app/build/outputs/apk/debug/app-debug.apk` and `app/build/outputs/apk/release/app-release.apk`. Current version: **0.5.9 (versionCode 21)**.
+APKs: `app/build/outputs/apk/debug/app-debug.apk` and `app/build/outputs/apk/release/app-release.apk`. Current version: **0.5.10 (versionCode 22)**.
 
 ## Notes
 
