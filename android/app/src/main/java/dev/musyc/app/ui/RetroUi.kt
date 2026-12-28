@@ -176,39 +176,51 @@ fun TapeMark(
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-        val stroke = w * 0.085f
+        val cutout = Ink
+        // 磁带外壳：圆角矩形实心磁带，深色卷轴窗 + 底部梯形磁头缺口。
         drawRoundRect(
             color = color,
-            topLeft = Offset(w * 0.06f, h * 0.18f),
-            size = Size(w * 0.88f, h * 0.60f),
+            topLeft = Offset(w * 0.04f, h * 0.14f),
+            size = Size(w * 0.92f, h * 0.72f),
             cornerRadius = CornerRadius(w * 0.10f),
-            style = Stroke(width = stroke),
         )
-        drawCircle(color, w * 0.125f, Offset(w * 0.32f, h * 0.48f), style = Stroke(stroke))
-        drawCircle(color, w * 0.125f, Offset(w * 0.68f, h * 0.48f), style = Stroke(stroke))
-        drawCircle(color, w * 0.035f, Offset(w * 0.32f, h * 0.48f))
-        drawCircle(color, w * 0.035f, Offset(w * 0.68f, h * 0.48f))
-        drawLine(
+        drawRoundRect(
+            color = cutout,
+            topLeft = Offset(w * 0.16f, h * 0.25f),
+            size = Size(w * 0.68f, h * 0.34f),
+            cornerRadius = CornerRadius(w * 0.055f),
+        )
+        // 卷轴之间露出的磁带
+        drawRoundRect(
             color = color,
-            start = Offset(w * 0.36f, h * 0.86f),
-            end = Offset(w * 0.64f, h * 0.86f),
-            strokeWidth = stroke,
-            cap = StrokeCap.Round,
+            topLeft = Offset(w * 0.26f, h * 0.52f),
+            size = Size(w * 0.48f, h * 0.035f),
+            cornerRadius = CornerRadius(w * 0.02f),
         )
-        drawLine(
-            color = color,
-            start = Offset(w * 0.26f, h * 0.86f),
-            end = Offset(w * 0.18f, h * 0.94f),
-            strokeWidth = stroke * 0.8f,
-            cap = StrokeCap.Round,
-        )
-        drawLine(
-            color = color,
-            start = Offset(w * 0.74f, h * 0.86f),
-            end = Offset(w * 0.82f, h * 0.94f),
-            strokeWidth = stroke * 0.8f,
-            cap = StrokeCap.Round,
-        )
+        val reelY = h * 0.42f
+        val reelR = w * 0.105f
+        listOf(w * 0.33f, w * 0.67f).forEach { reelX ->
+            val center = Offset(reelX, reelY)
+            drawCircle(color = color, radius = reelR, center = center)
+            drawCircle(color = cutout, radius = reelR * 0.53f, center = center)
+            drawCircle(color = color, radius = reelR * 0.18f, center = center)
+        }
+        val notch = Path().apply {
+            moveTo(w * 0.25f, h * 0.86f)
+            lineTo(w * 0.34f, h * 0.68f)
+            lineTo(w * 0.66f, h * 0.68f)
+            lineTo(w * 0.75f, h * 0.86f)
+            close()
+        }
+        drawPath(path = notch, color = cutout)
+        listOf(
+            Offset(w * 0.14f, h * 0.22f),
+            Offset(w * 0.86f, h * 0.22f),
+            Offset(w * 0.14f, h * 0.78f),
+            Offset(w * 0.86f, h * 0.78f),
+        ).forEach { dot ->
+            drawCircle(color = cutout, radius = w * 0.025f, center = dot)
+        }
     }
 }
 

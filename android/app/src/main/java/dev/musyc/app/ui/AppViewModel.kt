@@ -353,6 +353,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private fun promoteSourceToFirst(id: String) {
+        slotIds = (listOf(id) + slotIds.filterNot { it == id }).take(3)
+        sourceStore.saveSlots(slotIds)
+    }
+
     private fun rebuildHomeAndLoad() {
         val fresh = buildHome().toMutableList()
         _home.value.forEachIndexed { i, old ->
@@ -370,6 +375,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         sourceStore.addCustom(def)
         _customSources.value = sourceStore.custom()
+        promoteSourceToFirst(def.id)
         rebuildHomeAndLoad()
         _messages.tryEmit("已导入 ${def.name}")
     }
@@ -398,6 +404,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val next = current - id
         sourceStore.saveHiddenBuiltins(next)
         _hiddenBuiltins.value = next
+        promoteSourceToFirst(id)
         rebuildHomeAndLoad()
     }
 
@@ -631,6 +638,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         )
         sourceStore.addCustom(def)
         _customSources.value = sourceStore.custom()
+        promoteSourceToFirst(def.id)
         rebuildHomeAndLoad()
         _messages.tryEmit("已添加到歌单源")
     }

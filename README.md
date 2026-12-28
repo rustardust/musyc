@@ -70,10 +70,10 @@ Both clients work without an account. Put on a playlist, let it play, and keep t
 - **Fixed cassette deck**: a tactile, Sublaky-inspired player panel with cassette artwork, 32-band real-time spectrum, custom progress control and transport buttons. The deck stays fixed across pages; the bottom bar switches between **唱机 / 搜索 / 本地 / 最近**.
 - **Home collection**: seven built-in playlist sources are available:
   - 网易原创 / 街声推荐 / 街声 Alternative / 雀乐推荐 (latest 20 issues) / Audius 本周 / Jamendo 创作歌手 / FMA 本周排行.
-  - FMA is hidden by default and can be added from the **歌单源** manager. Press **打开** in the top-right corner of the home screen and choose **歌单源** to add or remove built-in sources or import a desktop-compatible `.toml` source.
-- **Search**: switch between songs and playlists; each returns up to 50 results. Open a NetEase playlist and add it to your home sources with one tap.
+  - FMA and StreetVoice Alternative are hidden by default and can be added from the **歌单源** manager. Press **打开** in the top-right corner of the home screen and choose **歌单源** to add or remove built-in sources or import a desktop-compatible `.toml` source. Newly added playlist sources are placed first in the list.
+- **Search**: switch between songs and playlists; each returns up to 50 results. Open a NetEase playlist and add it to your home sources with one tap; the added source is placed first.
 - **Open links**: paste a NetEase song/playlist link or ID, a local audio URI or an M3U list from the **打开** dialog.
-- **Full-screen lyrics**: synced LRC with automatic scrolling, plain-text fallback, automatic reload when the track changes and a **翻译** button in the top-right corner. NetEase tracks with translations show them automatically; other sources try to match the song on NetEase when translation is requested.
+- **Full-screen lyrics**: synced LRC with automatic scrolling, plain-text fallback, automatic reload when the track changes and a translation button in the top-right corner. NetEase tracks with translations show them automatically with an amber **译文** button; tap it to turn the button white and hide the translation, or tap again to show it. When no translation is loaded, the button reads **翻译** and requests a match from NetEase.
 - **Local music**:
   - Fixed directory: **`Music/musyc/`** inside shared storage (usually `/storage/emulated/0/Music/musyc/`).
   - Scanned automatically at startup and when entering the **本地** tab; use **刷新** to rescan after copying files.
@@ -88,7 +88,7 @@ Both clients work without an account. Put on a playlist, let it play, and keep t
 
 #### Android installation & build
 
-- Download the latest APK from [Releases](https://github.com/rustardust/musyc/releases/latest) — current release: **`musyc-0.5.6.apk`**.
+- Download the latest APK from [Releases](https://github.com/rustardust/musyc/releases/latest) — current release: **`musyc-0.5.7.apk`**.
 - Enable “Install unknown apps” for your browser/file manager and install it.
 - Starting with **0.4.7** the app uses a new signing key. If you have an older build signed with the previous key (e.g. 0.4.5), uninstall it first.
 - Build from source (requires JDK 21 and Android SDK platform 35):
@@ -100,7 +100,7 @@ cd android
 ./gradlew :app:assembleRelease    # release APK (uses android/keystore.properties if present)
 ```
 
-Outputs are written to `android/app/build/outputs/apk/debug/app-debug.apk` and `android/app/build/outputs/apk/release/app-release.apk`. Current version: **0.5.6 (versionCode 18)**.
+Outputs are written to `android/app/build/outputs/apk/debug/app-debug.apk` and `android/app/build/outputs/apk/release/app-release.apk`. Current version: **0.5.7 (versionCode 19)**.
 
 ## Desktop installation
 

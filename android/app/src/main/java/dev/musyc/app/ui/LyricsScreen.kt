@@ -18,8 +18,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -48,6 +51,7 @@ fun LyricsScreen(
     deck: @Composable () -> Unit = {},
 ) {
     val hasLyric = lyric != null && (lyric.lines.isNotEmpty() || lyric.plain.isNotBlank())
+    var showTranslation by remember(lyric) { mutableStateOf(true) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -64,11 +68,13 @@ fun LyricsScreen(
                     val translated = lyric?.hasTranslation == true
                     Text(
                         text = if (translated) "译文" else "翻译",
-                        color = if (translated) Amber else Paper,
+                        color = if (translated && showTranslation) Amber else Paper,
                         fontFamily = PixelFontFamily,
                         fontSize = 12.sp,
                         modifier = Modifier
-                            .clickable(onClick = onRequestTranslation)
+                            .clickable {
+                                if (translated) showTranslation = !showTranslation else onRequestTranslation()
+                            }
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                     )
                 }
@@ -100,14 +106,14 @@ fun LyricsScreen(
                     )
                 }
                 lyric.lines.isEmpty() -> PlainLyrics(lyric.plain)
-                else -> SyncedLyrics(lyric, positionMs)
+                else -> SyncedLyrics(lyric, positionMs, showTranslation)
             }
         }
     }
 }
 
 @Composable
-private fun SyncedLyrics(lyric: Lyric, positionMs: Long) {
+private fun SyncedLyrics(lyric: Lyric, positionMs: Long, showTranslation: Boolean) {
     val lines = lyric.lines
     val current = lines.indexOfLast { it.atMs <= positionMs }.coerceAtLeast(0)
     val state = rememberLazyListState()
@@ -144,7 +150,7 @@ private fun SyncedLyrics(lyric: Lyric, positionMs: Long) {
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    if (line.translation.isNotBlank()) {
+                    if (showTranslation && line.translation.isNotBlank()) {
                         Text(
                             text = line.translation,
                             color = if (active) Amber.copy(alpha = 0.82f) else Muted.copy(alpha = 0.45f),

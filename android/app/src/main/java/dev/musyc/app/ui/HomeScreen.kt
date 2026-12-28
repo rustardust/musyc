@@ -85,7 +85,7 @@ private fun BrandRow(
         TapeMark(modifier = Modifier.size(27.dp), color = Amber)
         Spacer(Modifier.width(9.dp))
         Text(
-            text = "M u s y c",
+            text = " M u s y c",
             color = Paper,
             fontWeight = FontWeight.Black,
             fontSize = 22.sp,

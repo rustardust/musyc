@@ -185,16 +185,25 @@ class SourceStore(context: Context) {
         val saved = if (arr == null) emptySet() else (0 until arr.length())
             .mapNotNull { arr.optString(it).takeIf(String::isNotBlank) }
             .toSet()
-        // 首次升级到带内置 FMA 的版本时，默认把它收在「歌单源」面板里而不直接显示。
+        var hidden = saved
+        var dirty = false
+        val editor = prefs.edit()
+        // 首次升级到带内置 FMA / 街声 Alternative 的版本时，默认把它们收在「歌单源」面板里。
         if (!prefs.getBoolean(KEY_HIDDEN_SEEDED, false)) {
-            val seeded = saved + DEFAULT_HIDDEN
-            prefs.edit()
-                .putBoolean(KEY_HIDDEN_SEEDED, true)
-                .putString(KEY_HIDDEN, JSONArray(seeded.toList()).toString())
-                .apply()
-            return seeded
+            hidden = hidden + DEFAULT_HIDDEN
+            editor.putBoolean(KEY_HIDDEN_SEEDED, true)
+            dirty = true
         }
-        return saved
+        // 老用户升级到 0.5.7：把街声 Alternative 默认隐藏一次。
+        if (!prefs.getBoolean(KEY_HIDDEN_SV_SEEDED, false)) {
+            hidden = hidden + STREETVOICE_ALTERNATIVE
+            editor.putBoolean(KEY_HIDDEN_SV_SEEDED, true)
+            dirty = true
+        }
+        if (dirty) {
+            editor.putString(KEY_HIDDEN, JSONArray(hidden.toList()).toString()).apply()
+        }
+        return hidden
     }
 
     fun saveHiddenBuiltins(ids: Set<String>) {
@@ -229,7 +238,9 @@ class SourceStore(context: Context) {
         private const val KEY_CUSTOM = "custom"
         private const val KEY_HIDDEN = "hidden_builtins"
         private const val KEY_HIDDEN_SEEDED = "hidden_builtins_seeded"
-        private val DEFAULT_HIDDEN = setOf("fma-this-week")
+        private const val KEY_HIDDEN_SV_SEEDED = "hidden_builtins_streetvoice_alternative_seeded"
+        private const val STREETVOICE_ALTERNATIVE = "streetvoice-alternative"
+        private val DEFAULT_HIDDEN = setOf("fma-this-week", STREETVOICE_ALTERNATIVE)
         private val DEFAULT_SLOTS = listOf("netease-chart", "streetvoice", "audius-week")
 
         /** 解析桌面端 sources 目录里的 .toml；字段缺失时返回 null 由调用方提示。 */
