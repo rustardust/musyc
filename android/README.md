@@ -1,6 +1,6 @@
 # musyc for Android
 
-The standalone Android client of [musyc](../README.md) — Kotlin, Jetpack Compose and Media3. It talks to music sources directly and does not require the desktop `api-server`. For the full project documentation see the main [English README](../README.md) or [简体中文 README](../README.zh-CN.md).
+The standalone Android client of [musyc](../README.md) — Kotlin, Jetpack Compose and Media3. It talks to music sources directly and does not require the desktop `api-server`. For the full project documentation see the main [中文 README](../README.md) or [English README](../README.en.md).
 
 ## Highlights
 

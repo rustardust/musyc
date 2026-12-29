@@ -4,105 +4,105 @@
 [![Latest release](https://img.shields.io/github/v/release/rustardust/musyc)](https://github.com/rustardust/musyc/releases)
 [![License: GPL v3](https://img.shields.io/badge/License-GPL_v3-blue.svg)](LICENSE)
 
-**A playlist-driven music box for your terminal and your phone.**
+**一款以歌单为核心的终端 / Android 音乐盒。**
 
-English | [简体中文](README.zh-CN.md)
+简体中文 | [English](README.en.md)
 
-musyc is an open-source music player built around curated playlists instead of a huge searchable library. It ships with two independent clients:
+musyc 不是大而全的曲库搜索引擎，而是围绕「选一张歌单听下去」设计的开源播放器。项目包含两个互相独立的客户端：
 
-- **Desktop TUI** — written in Rust with `ratatui`; plays through PipeWire/PulseAudio and integrates with MPRIS.
-- **Android app** — Kotlin, Jetpack Compose and Media3; talks to sources directly and does **not** need the desktop `api-server` to run.
+- **桌面 TUI**：Rust + `ratatui`，通过 PipeWire / PulseAudio 播放，支持 MPRIS。
+- **Android App**：Kotlin + Jetpack Compose + Media3，直接访问各在线源，不依赖电脑上的 `api-server`。
 
-Both clients work without an account. Put on a playlist, let it play, and keep the interface out of the way.
+两个客户端都不需要登录账号。选一张歌单，让它播放，界面尽量不打扰你。
 
-## Design
+## 设计理念
 
-- **Playlists, not a library.** The home screen is a small collection of playlists and local music. Pick one and listen.
-- **Pluggable sources.** Built-in sources sit next to local files and `sources/*.toml` definitions. On Android you can add, remove and import sources from the 歌单源 manager.
-- **Official interfaces first.** No login is required. For NetEase Cloud Music, official links are preferred; when a track is VIP-only, region-locked or only has a 30-second preview, musyc tries alternative sources and falls back to the official preview if nothing else works.
-- **Minimal by default.** A single deck, a compact collection and a few keyboard shortcuts on desktop; a fixed retro cassette deck and four-tab navigation on Android.
-- **Local by default.** No account, no ads and no analytics SDK. Settings, playlists and recent history stay on the device.
+- **歌单，而不是曲库。** 首页只有少量歌单、本地音乐和最近播放，一屏直达。
+- **歌单源可插拔。** 内置源与本地文件、`sources/*.toml` 自定义源平级；Android 端可在「歌单源」管理面板中增删内置源并导入 `.toml`。
+- **官方接口优先。** 不要求登录。网易云优先使用官方直链；遇到 VIP、版权受限或只有 30 秒试听的曲目时尝试替代音源，全部失败再回退官方试听。
+- **克制而统一。** 桌面端是一个播放甲板、一列歌单和少量快捷键；Android 端固定磁带播放面板与「唱机 / 搜索 / 本地 / 最近」四栏导航。
+- **本地优先。** 无账号、无广告、无统计 SDK；设置、歌单源、最近播放等数据都保存在本机。
 
-## Features
+## 功能
 
-### Desktop TUI
+### 桌面 TUI
 
-- **Home with five entries**: three configurable online playlist slots, the local library and recently played.
-- **Built-in sources**:
-  - NetEase Original Chart (100 tracks)
-  - StreetVoice recommendations (50 tracks, via the local API server)
-  - Indie (雀乐) latest 20 issues
-- **Additional pluggable sources** shipped in `sources/*.toml`: Audius Weekly, FMA Weekly, Jamendo Singer-Songwriter and StreetVoice Alternative. Custom TOML sources can be added too.
-- **Search**: NetEase songs (up to 50 results) and playlists (up to 50 results); open a path, link, song/playlist ID or M3U list.
-- **Netease unblocking**: through the bundled local `api-server` and UnblockNeteaseMusic. Sources and FLAC/timeout behavior are controlled by environment variables (see below).
-- **Lyrics**: collapsible/full-screen TUI lyrics, synced LRC scrolling and plain-text fallback; `l` cycles the lyric modes.
-- **Local music**: recursively scans `~/Music/playlist` by default. `t` / `T` enrich one or many tracks using NetEase, then MusicBrainz, then LRCLIB; traditional Chinese is converted before matching. Tagged copies are written to `~/Music/musyc/local` and the original files are left untouched.
-- **Downloads**: `d` saves the selected track to `~/Music/musyc/download` and embeds title, artist, album, cover and lyrics.
-- **Playback**: four play modes, seek, volume memory, queue/progress restore, sleep timer (`z`), automatic skip of unplayable tracks and MPRIS media controls.
+- **首页五个入口**：三个可配置的在线歌单槽位、本地列表、最近播放。
+- **内置源**：
+  - 网易原创榜（100 首）
+  - 街声推荐（50 首，经本机 API 转发）
+  - 雀乐推荐（最新 20 期）
+- **随包附带的扩展源**（`sources/*.toml`）：Audius Weekly、FMA Weekly、Jamendo Singer-Songwriter、街声 Alternative；也支持添加自定义 TOML 源。
+- **搜索**：网易云单曲（最多 50 条）与歌单（最多 50 条）；支持打开本机路径、链接、歌曲 / 歌单 ID 与 M3U 列表。
+- **网易云解灰**：通过随包安装的本机 `api-server` 调用 UnblockNeteaseMusic，可用环境变量调整替代源、FLAC 与超时。
+- **歌词**：展开 / 纯享 / 关闭三态，带时间戳的 LRC 自动滚动，纯文本歌词按宽度换行。
+- **本地音乐**：默认递归扫描 `~/Music/playlist`；`t` / `T` 补全单曲或批量补全，依次匹配网易云、MusicBrainz、LRCLIB，匹配前会做繁转简。带标签的副本写入 `~/Music/musyc/local`，**原文件不改**。
+- **下载**：`d` 将当前歌曲保存到 `~/Music/musyc/download`，写入标题、歌手、专辑、封面与歌词。
+- **播放**：四种播放模式、进度跳转、音量记忆、退出时保存队列与进度、定时关闭（`z`）、无法播放自动跳过、MPRIS 媒体控制。
 
-#### Keyboard shortcuts
+#### 快捷键
 
-| Key | Action |
+| 按键 | 作用 |
 | --- | --- |
-| `j` / `k`, `↓` / `↑` | Move through the list |
-| `g` / `G` | First / last item |
-| `Enter` | Open / play |
-| `Esc` | Go back one level / return home |
-| `/` `f` `o` | Search songs / search playlists / open path, link, ID or M3U |
-| `Space` | Play / pause |
-| `]` / `[` | Next / previous track |
-| `←` / `→` | Seek back / forward 5 seconds |
-| `+` / `-` | Volume up / down |
-| `r` | Cycle play mode |
-| `l` | Lyrics: expand → full screen → off |
-| `z` | Sleep timer (empty input cancels) |
-| `PageUp` / `PageDown` | Scroll lyrics |
-| `t` / `T` | Enrich selected track / enrich all missing tags |
-| `x` / `Delete` | Remove a recently played entry |
-| `d` | Download the selected track |
-| `R` | Refresh the current section |
-| `s` | Change the source on an online home slot |
-| `?` | Shortcut help |
-| `q` | Quit |
+| `j` / `k`、`↓` / `↑` | 上下移动 |
+| `g` / `G` | 跳到列表首 / 尾 |
+| `Enter` | 进入 / 播放 |
+| `Esc` | 返回上一级 / 回首页 |
+| `/` `f` `o` | 搜索单曲 / 搜索歌单 / 打开路径、链接、ID 或 M3U |
+| `Space` | 播放 / 暂停 |
+| `]` / `[` | 下一首 / 上一首 |
+| `←` / `→` | 快退 / 快进 5 秒 |
+| `+` / `-` | 音量加 / 减 |
+| `r` | 切换播放模式 |
+| `l` | 歌词：展开 → 纯享 → 关闭 |
+| `z` | 定时关闭（留空回车取消） |
+| `PageUp` / `PageDown` | 滚动歌词 |
+| `t` / `T` | 补全选中歌曲 / 批量补全缺失标签 |
+| `x` / `Delete` | 删除一条最近播放记录 |
+| `d` | 下载选中歌曲 |
+| `R` | 刷新当前栏目 |
+| `s` | 更换在线首页槽位的歌单源 |
+| `?` | 快捷键帮助 |
+| `q` | 退出 |
 
-### Android app
+### Android 客户端
 
-- **Fixed cassette deck**: a tactile, Sublaky-inspired player panel with cassette artwork, 32-band real-time spectrum, custom progress control and transport buttons. The deck stays fixed across pages; the bottom bar switches between **唱机 / 搜索 / 本地 / 最近**.
-- **Home collection**: seven built-in playlist sources are available:
-  - 网易原创 / 街声推荐 / 街声 Alternative / 雀乐推荐 (latest 20 issues) / Audius 本周 / Jamendo 创作歌手 / FMA 本周排行.
-  - FMA and StreetVoice Alternative are hidden by default and can be added from the **歌单源** manager. Press **打开** in the top-right corner of the home screen and choose **歌单源** to add or remove built-in sources or import a desktop-compatible `.toml` source. Newly added playlist sources are placed first in the list.
-- **Search**: switch between songs and playlists; each returns up to 50 results; pressing Enter or the **搜索** button hides the keyboard after searching. Open a NetEase playlist and add it to your home sources with one tap; the added source is placed first.
-- **Open links**: paste a NetEase song/playlist link or ID, a local audio URI or an M3U list from the **打开** dialog.
-- **Full-screen lyrics**: synced LRC with automatic scrolling, plain-text fallback, automatic reload when the track changes and a **译文** button in the top-right corner. NetEase tracks with translations show them automatically with the button in amber; tap it to turn the button white and hide the translation, or tap again to show it. The visibility choice is remembered across songs and app restarts. When no translation is loaded, tapping **译文** requests a match from NetEase.
-- **Local music**:
-  - Fixed directory: **`Music/musyc/`** inside shared storage (usually `/storage/emulated/0/Music/musyc/`).
-  - Scanned automatically at startup and when entering the **本地** tab; use **刷新** to rescan after copying files.
-  - **Tag enrichment** supports MP3 and FLAC. It matches the track on NetEase (or uses embedded metadata) and writes title, artist, album, cover and timestamped LRC lyrics into a **new tagged copy** in `Music/musyc/` (`Artist - Title.mp3/flac`). The original file is never modified.
-  - **Embedded lyrics** in local audio files are read and shown on the lyrics screen.
-- **Downloads**: save the current track to `Music/musyc/` and embed title, artist, album, cover and timestamped LRC lyrics (ID3 for MP3, Vorbis Comment/PICTURE for FLAC). StreetVoice HLS streams are not downloadable.
-- **Netease unblocking** (built in, no ads): tries Kuwo, Migu and Kugou alternatives, then falls back to the official 30-second preview.
-- **Playback & system integration**: background playback via Media3, notification/lock-screen/Quick Settings media card with artwork, play/pause/previous/next controls, queue, four play modes (order, list loop, single, shuffle), seek, sleep timer (15/30/45/60/90 minutes), automatic restore of the last track, queue and position after a restart, and automatic skipping of unplayable tracks.
-- **Privacy & copyright dialog**: shown on first launch; it explains local storage, permissions, network requests and copyright before you continue. Declining exits the app.
-- **Update check**: on startup the app queries the latest GitHub Release and, if a newer version exists, shows update notes with a button that opens the APK download link in the browser.
-- **Built-in retro pixel UI**: uses the bundled ChillBitmap 16px font throughout, with extra line spacing for readability.
+- **固定磁带甲板**：Sublaky 风格的复古播放面板，包含磁带封面、32 段实时频谱、自绘进度条与播放控制；甲板在所有页面保持固定，底部栏切换 **唱机 / 搜索 / 本地 / 最近**。
+- **首页歌单收藏**：共有七个内置源：
+  - 网易原创 / 街声推荐 / 街声 Alternative / 雀乐推荐（最新 20 期）/ Audius 本周 / Jamendo 创作歌手 / FMA 本周排行。
+  - FMA 与街声 Alternative 默认收在「歌单源」面板中，可按需添加。点首页右上角 **打开**，选择 **歌单源** 即可增删内置源或导入桌面端格式的 `.toml`；新添加的歌单源默认排在首位。
+- **搜索**：歌曲 / 歌单切换，各最多返回 50 条结果；按回车或点 **搜索** 后会自动收起输入法。打开网易云歌单后可以一键加入首页歌单源，并默认排到首位。
+- **打开链接**：在「打开」对话框中粘贴网易云歌曲 / 歌单链接或 ID、本地音频 URI 或 M3U 列表。
+- **全页歌词**：带时间戳的 LRC 自动滚动并居中当前句，支持纯文本歌词、切歌自动刷新，以及右上角 **译文** 按钮。有译文时默认显示译文，按钮为黄色，点击变白并隐藏译文，再次点击恢复，显示状态会跨歌曲和重启保留；尚无译文时点击 **译文** 会尝试在网易云匹配译文。
+- **本地音乐**：
+  - 固定目录：共享存储下的 **`Music/musyc/`**（通常为 `/storage/emulated/0/Music/musyc/`）。
+  - 应用启动时与进入 **本地** 栏时自动扫描；复制新文件后可点右上角 **刷新**。
+  - **标签补全**支持 MP3 / FLAC：匹配网易云（或使用内嵌元数据）后，将标题、歌手、专辑、封面与带时间戳的 LRC 歌词写入 `Music/musyc/` 下的**新副本**（文件名形如 `歌手 - 歌名.mp3/flac`），**不改原文件**。
+  - 本地播放会读取音频文件内嵌的歌词。
+- **下载**：将当前歌曲保存到 `Music/musyc/`，写入标题、歌手、专辑、封面与带时间戳的 LRC 歌词（MP3 使用 ID3，FLAC 使用 Vorbis Comment / PICTURE）。街声是 HLS 流，暂不支持离线下载。
+- **网易云解灰**（内置原生实现，不用看广告）：依次尝试酷我、咪咕、酷狗，仍失败时回退官方 30 秒试听。
+- **播放与系统集成**：Media3 后台播放、通知栏 / 锁屏 / 快捷设置媒体卡片（含封面与播放控制）、播放队列、顺序 / 列表循环 / 单曲 / 随机四种模式、进度拖动、定时关闭（15 / 30 / 45 / 60 / 90 分钟）、重启后自动恢复上次歌曲 / 队列 / 进度、不可播放自动跳过。
+- **隐私与版权说明**：首次启动展示隐私政策与版权说明，说明本地存储、权限用途、网络请求与版权提示；选择不同意会退出应用。
+- **更新检查**：每次启动在后台查询 GitHub Releases 最新版本；发现新版本时弹出更新说明，点「下载更新」用浏览器打开 APK 地址。
+- **复古点阵界面**：全局使用内置的寒蝉点阵体 ChillBitmap 16px（OFL-1.1），并针对点阵字形调整了行距。
 
-#### Android installation & build
+#### Android 安装与构建
 
-- Download the latest APK from [Releases](https://github.com/rustardust/musyc/releases/latest) — current release: **`musyc-0.6.1.apk`**.
-- Enable “Install unknown apps” for your browser/file manager and install it.
-- Starting with **0.4.7** the app uses a new signing key. If you have an older build signed with the previous key (e.g. 0.4.5), uninstall it first.
-- Build from source (requires JDK 21 and Android SDK platform 35):
+- 从 [Releases](https://github.com/rustardust/musyc/releases/latest) 下载最新安装包（当前发布：**`musyc-0.6.1.apk`**）。
+- 在手机上允许「安装未知来源应用」后安装。
+- 从 **0.4.7** 起更换了签名密钥；如果已安装使用旧签名的版本（例如 0.4.5），需要先卸载旧版。
+- 源码构建需要 JDK 21 与 Android SDK platform 35：
 
 ```bash
 cd android
-# Configure android/local.properties with sdk.dir=/path/to/Android/Sdk if needed
-./gradlew :app:assembleDebug      # debug APK
-./gradlew :app:assembleRelease    # release APK (uses android/keystore.properties if present)
+# 如需要，先在 android/local.properties 写入 sdk.dir=/path/to/Android/Sdk
+./gradlew :app:assembleDebug      # Debug APK
+./gradlew :app:assembleRelease    # Release APK（检测到 android/keystore.properties 时使用其签名）
 ```
 
-Outputs are written to `android/app/build/outputs/apk/debug/app-debug.apk` and `android/app/build/outputs/apk/release/app-release.apk`. Current version: **0.6.1 (versionCode 26)**.
+产物分别位于 `android/app/build/outputs/apk/debug/app-debug.apk` 与 `android/app/build/outputs/apk/release/app-release.apk`。当前版本：**0.6.1（versionCode 26）**。
 
-## Desktop installation
+## 桌面端安装
 
 ```bash
 git clone https://github.com/rustardust/musyc.git
@@ -110,56 +110,55 @@ cd musyc
 ./install.sh
 ```
 
-`install.sh` builds and installs:
+`install.sh` 会构建并安装：
 
 - `musyc` → `~/.local/bin/musyc`
-- built-in TOML sources and `api-server` → `~/.local/share/musyc/`
+- 内置 TOML 源与 `api-server` → `~/.local/share/musyc/`
 
-Start the local API server (default `127.0.0.1:3000`), then launch the TUI:
+启动本机 API 服务（默认 `127.0.0.1:3000`），然后运行 TUI：
 
 ```bash
 ~/.local/share/musyc/api-server/start.sh
 musyc
-# stop the API server with:
+# 停止本机 API 服务：
 ~/.local/share/musyc/api-server/stop.sh
 ```
 
-Requirements: Linux with PipeWire or PulseAudio, Rust 1.88+, Node.js 18+ with npm, and `ffmpeg` in `PATH`. Build dependencies: on Fedora install `alsa-lib-devel pkg-config`; on Debian/Ubuntu install `libasound2-dev pkg-config`.
+环境要求：Linux（PipeWire 或 PulseAudio）、Rust 1.88+、Node.js 18+（含 npm），以及位于 `PATH` 中的 `ffmpeg`。编译依赖：Fedora 安装 `alsa-lib-devel pkg-config`；Debian / Ubuntu 安装 `libasound2-dev pkg-config`。
 
-On first launch, `~/.config/musyc/config.toml` is created. Useful settings:
+首次启动会生成 `~/.config/musyc/config.toml`。常用配置：
 
-- `[local] dir` — directory scanned by the local library (default `~/Music/playlist`)
-- `[local] output_dir` — where tag-enriched copies are written (default `~/Music/musyc/local`)
-- `[download] dir` — download destination (default `~/Music/musyc/download`)
-- `[home] entries` — playlist source IDs bound to the three online home slots
+- `[local] dir` — 本地扫描目录（默认 `~/Music/playlist`）
+- `[local] output_dir` — 补全标签副本目录（默认 `~/Music/musyc/local`）
+- `[download] dir` — 下载目录（默认 `~/Music/musyc/download`）
+- `[home] entries` — 首页三个在线槽位绑定的源 ID
 
-Custom sources live in `~/.config/musyc/sources/*.toml`. The desktop unblocking configuration is read by the `api-server`:
+自定义歌单源放在 `~/.config/musyc/sources/*.toml`。桌面端解灰配置由 `api-server` 读取：
 
 ```bash
-# Comma-separated alternatives; valid values include:
-# qq, kugou, kuwo, bodian, migu, joox, bilibili, bilivideo, pyncmd, ytdlp, youtube, youtubedl
+# 逗号分隔；可选 qq / kugou / kuwo / bodian / migu / joox / bilibili / bilivideo / pyncmd / ytdlp / youtube / youtubedl
 MUSYC_UNBLOCK_SOURCES=kuwo,bodian,migu,kugou,bilibili \
   ~/.local/share/musyc/api-server/start.sh
 
-# Allow lossless FLAC alternatives (much larger files) and/or change timeout (ms, max 20000)
+# 允许无损 FLAC 替代源（体积明显更大）；或调整解灰超时（毫秒，最大 20000）
 MUSYC_UNBLOCK_FLAC=1 MUSYC_UNBLOCK_TIMEOUT_MS=12000 \
   ~/.local/share/musyc/api-server/start.sh
 ```
 
-The Android client uses its own native unblocking implementation and ignores these environment variables.
+Android 端使用内置原生解灰，不读取这些环境变量。
 
-## Privacy & legal
+## 隐私与版权
 
-musyc is a player, not a music provider. It does not host, store or distribute any music. Network audio is for personal preview only: delete cached or downloaded files within **24 hours** and do not redistribute or use them commercially. You are responsible for how you use the app and for any copyright obligations in your jurisdiction.
+musyc 只是播放器，不拥有、不存储、不分发任何音乐作品。网络音频仅限个人试听：下载或缓存的音乐请在 **24 小时内删除**，禁止传播或商用。因使用本软件产生的版权问题由使用者自行承担。
 
-The app itself does not collect personal information, require an account or include advertising/analytics SDKs. Settings, source definitions, recent history and the privacy-dialog acknowledgement are stored locally on the device. Network requests are made only to load playlists, search results, artwork, lyrics, metadata, audio streams and release information.
+应用本身不收集个人信息、不要求账号、不包含广告或统计 SDK。设置、歌单源、最近播放与隐私提示确认状态都只保存在本机。网络请求仅用于加载歌单、搜索结果、封面、歌词、元数据、音频流与版本更新信息。
 
-## License & credits
+## 许可与致谢
 
-Copyright © 2026 rustardust. Licensed under **GPL-3.0-or-later** — see [LICENSE](LICENSE).
+Copyright © 2026 rustardust，以 **GPL-3.0-or-later** 发布，见 [LICENSE](LICENSE)。
 
-- NetEase API capabilities inspired by [netease-cloud-music-api-alger](https://github.com/algerkong/netease-cloud-music-api).
-- Unblocking protocol/reference implementation: [UnblockNeteaseMusic/server](https://github.com/UnblockNeteaseMusic/server) (LGPL-3.0); the desktop uses its server implementation, the Android client implements compatible requests natively.
-- Interaction inspiration: [go-musicfox](https://github.com/go-musicfox/go-musicfox) and [AlgerMusicPlayer](https://github.com/algerkong/AlgerMusicPlayer).
-- Android visual language adapted from [Sublaky](https://github.com/pelikano3491/sublaky) (MIT License, © 2026 Sublaky contributors).
-- Bundled font: ChillBitmap 16px (寒蝉点阵体), SIL Open Font License 1.1; license text is in `android/app/src/main/assets/licenses/ChillBitmap_16px_License.txt`.
+- 网易云接口能力参考 [netease-cloud-music-api-alger](https://github.com/algerkong/netease-cloud-music-api)。
+- 解灰协议 / 参考实现：[UnblockNeteaseMusic/server](https://github.com/UnblockNeteaseMusic/server)（LGPL-3.0）；桌面端使用其服务端实现，Android 端为兼容其协议的原生实现。
+- 交互灵感：[go-musicfox](https://github.com/go-musicfox/go-musicfox)、[AlgerMusicPlayer](https://github.com/algerkong/AlgerMusicPlayer)。
+- Android 视觉语言改编自 [Sublaky](https://github.com/pelikano3491/sublaky)（MIT License，© 2026 Sublaky contributors）。
+- 内置字体：寒蝉点阵体 ChillBitmap 16px，SIL Open Font License 1.1；许可文本见 `android/app/src/main/assets/licenses/ChillBitmap_16px_License.txt`。
