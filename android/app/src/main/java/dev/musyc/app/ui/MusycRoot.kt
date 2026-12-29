@@ -200,22 +200,7 @@ fun MusycRoot(vm: AppViewModel) {
         vm.back()
     }
 
-    val selectedTab = remember(stack) {
-        stack.asReversed().firstNotNullOfOrNull { screen ->
-            when (screen) {
-                Screen.Home -> BottomTab.Player
-                Screen.Search -> BottomTab.Search
-                Screen.Local -> BottomTab.Local
-                Screen.Recent -> BottomTab.Recent
-                is Screen.Songs -> when (screen.source) {
-                    SongsSource.LOCAL -> BottomTab.Local
-                    SongsSource.RECENT -> BottomTab.Recent
-                    else -> null
-                }
-                else -> null
-            }
-        } ?: BottomTab.Player
-    }
+    val selectedTab = remember(stack) { screenTab(stack) }
 
     Box(
         modifier = Modifier
@@ -242,14 +227,7 @@ fun MusycRoot(vm: AppViewModel) {
             bottomBar = {
                 MusycBottomBar(
                     selected = selectedTab,
-                    onSelect = { tab ->
-                        when (tab) {
-                            BottomTab.Player -> vm.popToHome()
-                            BottomTab.Search -> vm.openSearchTab()
-                            BottomTab.Local -> vm.openLocalTab()
-                            BottomTab.Recent -> vm.openRecentTab()
-                        }
-                    },
+                    onSelect = vm::selectTab,
                 )
             },
         ) { padding ->
@@ -396,39 +374,28 @@ fun MusycRoot(vm: AppViewModel) {
                 }
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        val text = linkText.trim()
-                        linkOpen = false
-                        if (text.startsWith("http") && !text.contains("music.163.com")) {
-                            scope.launch { vm.playRemote(text) }
-                        } else if (text.isNotEmpty()) {
-                            vm.openLink(text)
-                        }
-                        linkText = ""
-                    },
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                ) {
-                    Text("打开", color = Amber, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                }
-            },
-            dismissButton = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(
+                    RetroTopAction(
+                        text = "歌单",
                         onClick = {
                             linkOpen = false
                             sourceManageOpen = true
                         },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    ) {
-                        Text("歌单源", color = Amber, fontSize = 12.sp)
-                    }
-                    TextButton(
-                        onClick = { linkOpen = false },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                    ) {
-                        Text("取消", color = Muted, fontSize = 12.sp)
-                    }
+                    )
+                    RetroTopAction(text = "取消", onClick = { linkOpen = false })
+                    RetroTopAction(
+                        text = "打开",
+                        onClick = {
+                            val text = linkText.trim()
+                            linkOpen = false
+                            if (text.startsWith("http") && !text.contains("music.163.com")) {
+                                scope.launch { vm.playRemote(text) }
+                            } else if (text.isNotEmpty()) {
+                                vm.openLink(text)
+                            }
+                            linkText = ""
+                        },
+                    )
                 }
             },
         )

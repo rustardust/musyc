@@ -46,10 +46,30 @@ sealed interface Screen {
         val title: String,
         val subtitle: String,
         val source: SongsSource,
+        val key: String = "${source.name}:$title",
     ) : Screen
 }
 
 enum class SongsSource { ONLINE, NETEASE_PLAYLIST, INDIE_VOL, RECENT, LOCAL }
+
+/** 根据当前导航栈推断所属底部 Tab：搜索进入的嵌套页面保留在搜索 Tab。 */
+fun screenTab(stack: List<Screen>): BottomTab {
+    stack.asReversed().forEach { screen ->
+        when (screen) {
+            Screen.Home -> return BottomTab.Player
+            Screen.Search -> return BottomTab.Search
+            Screen.Local -> return BottomTab.Local
+            Screen.Recent -> return BottomTab.Recent
+            is Screen.Songs -> when (screen.source) {
+                SongsSource.LOCAL -> return BottomTab.Local
+                SongsSource.RECENT -> return BottomTab.Recent
+                else -> Unit
+            }
+            Screen.Lyrics, Screen.Indie -> Unit
+        }
+    }
+    return BottomTab.Player
+}
 
 sealed interface SlotKind {
     data class Online(val def: SourceDef) : SlotKind
@@ -107,6 +127,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _stack = MutableStateFlow<List<Screen>>(listOf(Screen.Home))
     val stack = _stack.asStateFlow()
+    private val tabStacks = mutableMapOf<BottomTab, List<Screen>>()
+    private val songsSnapshots = mutableMapOf<String, SongsUiState>()
 
     private val _customSources = MutableStateFlow(sourceStore.custom())
     val customSources = _customSources.asStateFlow()
@@ -227,20 +249,79 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return true
     }
 
+    private fun songsKey(screen: Screen?): String? = when (screen) {
+        is Screen.Songs -> screen.key
+        Screen.Recent -> "recent"
+        else -> null
+    }
+
+    private fun saveSongsSnapshot() {
+        val key = songsKey(_stack.value.lastOrNull()) ?: return
+        songsSnapshots[key] = _songs.value
+    }
+
+    private fun restoreSongsSnapshot(stack: List<Screen>) {
+        val key = songsKey(stack.lastOrNull()) ?: return
+        songsSnapshots[key]?.let { _songs.value = it }
+    }
+
+    fun selectTab(tab: BottomTab) {
+        val stack = _stack.value
+        val currentTab = screenTab(stack)
+        if (currentTab == tab) {
+            // 再次点击「唱机」回到首页根节点；其他 Tab 保留当前页面，避免丢失列表/歌单位置。
+            if (tab == BottomTab.Player && stack.size > 1) {
+                saveSongsSnapshot()
+                tabStacks[BottomTab.Player] = listOf(Screen.Home)
+                _stack.value = listOf(Screen.Home)
+            }
+            return
+        }
+        saveSongsSnapshot()
+        tabStacks[currentTab] = stack
+        when (tab) {
+            BottomTab.Player -> {
+                val restored = tabStacks[BottomTab.Player] ?: listOf(Screen.Home)
+                _stack.value = restored
+                restoreSongsSnapshot(restored)
+            }
+            BottomTab.Search -> {
+                val restored = tabStacks[BottomTab.Search] ?: listOf(Screen.Home, Screen.Search)
+                _stack.value = restored
+                restoreSongsSnapshot(restored)
+            }
+            BottomTab.Local -> {
+                val restored = tabStacks[BottomTab.Local]
+                if (restored != null) {
+                    _stack.value = restored
+                    restoreSongsSnapshot(restored)
+                } else {
+                    openLocalTabFresh()
+                }
+            }
+            BottomTab.Recent -> {
+                val restored = tabStacks[BottomTab.Recent]
+                if (restored != null) {
+                    _stack.value = restored
+                    restoreSongsSnapshot(restored)
+                } else {
+                    openRecentTabFresh()
+                }
+            }
+        }
+    }
+
     fun popToHome() {
-        _stack.value = listOf(Screen.Home)
+        selectTab(BottomTab.Player)
     }
 
     // ---------- 底部固定导航 ----------
 
     fun openSearchTab() {
-        if (current() is Screen.Search) return
-        _stack.value = listOf(Screen.Home, Screen.Search)
+        selectTab(BottomTab.Search)
     }
 
-    fun openLocalTab() {
-        val cur = current()
-        if (cur is Screen.Local || (cur is Screen.Songs && cur.source == SongsSource.LOCAL)) return
+    private fun openLocalTabFresh() {
         val cached = cachedLocal
         if (cached != null) {
             _songs.value = SongsUiState(title = "本地音乐", subtitle = "${cached.size} 首", songs = cached)
@@ -250,15 +331,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun openRecentTab() {
+    fun openLocalTab() {
+        selectTab(BottomTab.Local)
+    }
+
+    private fun openRecentTabFresh() {
         refreshRecent()
         _songs.value = SongsUiState(
             title = "最近播放",
             subtitle = "${_recent.value.size} 首",
             songs = _recent.value,
         )
-        if (current() is Screen.Recent) return
         _stack.value = listOf(Screen.Home, Screen.Recent)
+    }
+
+    fun openRecentTab() {
+        selectTab(BottomTab.Recent)
     }
 
     // ---------- 首页槽位 ----------
@@ -555,7 +643,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             loading = true,
             neteasePlaylist = playlist,
         )
-        push(Screen.Songs(playlist.title, playlist.subtitle, SongsSource.NETEASE_PLAYLIST))
+        push(Screen.Songs(playlist.title, playlist.subtitle, SongsSource.NETEASE_PLAYLIST, key = "netease:${playlist.id}"))
         viewModelScope.launch {
             runCatching { NeteaseApi.playlistSongs(playlist.id) }
                 .onSuccess { _songs.update { s -> s.copy(songs = it, loading = false) } }
@@ -586,7 +674,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     loading = true,
                     neteasePlaylist = placeholder,
                 )
-                push(Screen.Songs(placeholder.title, placeholder.subtitle, SongsSource.NETEASE_PLAYLIST))
+                push(Screen.Songs(placeholder.title, placeholder.subtitle, SongsSource.NETEASE_PLAYLIST, key = "netease:$id"))
                 val info = runCatching { NeteaseApi.playlistInfo(id) }.getOrNull()
                 val resolved = info ?: placeholder
                 if (info != null && current() is Screen.Songs) {

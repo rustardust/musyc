@@ -70,29 +70,25 @@ fun LyricsScreen(
             actions = {
                 if (!loading && hasLyric) {
                     val translated = lyric?.hasTranslation == true
-                    Text(
+                    RetroTopAction(
                         text = "译文",
                         color = if (translated && showTranslation) Amber else Paper,
-                        fontFamily = PixelFontFamily,
-                        fontSize = 12.sp,
-                        modifier = Modifier
-                            .clickable {
-                                if (translated) {
-                                    showTranslation = !showTranslation
+                        onClick = {
+                            if (translated) {
+                                showTranslation = !showTranslation
+                                prefs.edit()
+                                    .putBoolean("lyrics_translation_visible", showTranslation)
+                                    .apply()
+                            } else {
+                                if (!showTranslation) {
+                                    showTranslation = true
                                     prefs.edit()
-                                        .putBoolean("lyrics_translation_visible", showTranslation)
+                                        .putBoolean("lyrics_translation_visible", true)
                                         .apply()
-                                } else {
-                                    if (!showTranslation) {
-                                        showTranslation = true
-                                        prefs.edit()
-                                            .putBoolean("lyrics_translation_visible", true)
-                                            .apply()
-                                    }
-                                    onRequestTranslation()
                                 }
+                                onRequestTranslation()
                             }
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        },
                     )
                 }
             },

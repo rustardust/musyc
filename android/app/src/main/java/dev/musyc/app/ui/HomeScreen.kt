@@ -85,35 +85,15 @@ private fun BrandRow(
         TapeMark(modifier = Modifier.size(27.dp), color = Amber)
         Spacer(Modifier.width(9.dp))
         Text(
-            text = " M u s y c",
+            text = "MUSYC",
             color = Paper,
             fontWeight = FontWeight.Black,
             fontSize = 22.sp,
             letterSpacing = 0.sp,
         )
         Spacer(Modifier.weight(1f))
-        TextButton(
-            onClick = onOpenLink,
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-        ) {
-            Text(
-                text = "打开",
-                color = Paper,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-        TextButton(
-            onClick = onRefresh,
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-        ) {
-            Text(
-                text = "刷新",
-                color = Paper,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
+        RetroTopAction(text = "打开", onClick = onOpenLink)
+        RetroTopAction(text = "刷新", onClick = onRefresh)
     }
 }
 

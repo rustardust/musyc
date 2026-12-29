@@ -3,6 +3,7 @@ package dev.musyc.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -85,44 +86,17 @@ fun SongsScreen(
             eyebrowFontFamily = PixelFontFamily,
             onBack = onBack,
             actions = {
+                if (onAddToSource != null) {
+                    RetroTopAction(text = "收藏", onClick = onAddToSource)
+                }
                 if (canTag) {
-                    TextButton(
+                    RetroTopAction(
+                        text = "补全",
                         onClick = onTagAll,
                         enabled = tagging == null,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    ) {
-                        Text(
-                            text = "补全",
-                            color = if (tagging == null) Paper else Muted.copy(alpha = 0.5f),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                }
-                TextButton(
-                    onClick = onRefresh,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                ) {
-                    Text(
-                        text = "刷新",
-                        color = Paper,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
                     )
                 }
-                if (onAddToSource != null) {
-                    IconButton(
-                        onClick = onAddToSource,
-                        modifier = Modifier.size(38.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "添加到歌单源",
-                            tint = Amber,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-                }
+                RetroTopAction(text = "刷新", onClick = onRefresh)
             },
         )
         deck()
@@ -249,12 +223,14 @@ fun SearchScreen(
             Box {
                 Row(
                     modifier = Modifier
+                        .width(84.dp)
                         .height(54.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(Color(0xFF151617))
                         .border(1.dp, Color(0xFF454641), RoundedCornerShape(12.dp))
                         .clickable { menuOpen = true }
                         .padding(horizontal = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -274,6 +250,7 @@ fun SearchScreen(
                     expanded = menuOpen,
                     onDismissRequest = { menuOpen = false },
                     modifier = Modifier
+                        .width(84.dp)
                         .background(Color(0xFF151617), RoundedCornerShape(9.dp))
                         .border(1.dp, Color(0xFF3B3C39), RoundedCornerShape(9.dp)),
                     containerColor = Color(0xFF151617),
@@ -429,17 +406,7 @@ fun IndieScreen(
             title = "雀乐推荐",
             onBack = onBack,
             actions = {
-                TextButton(
-                    onClick = onRefresh,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                ) {
-                    Text(
-                        text = "刷新",
-                        color = Paper,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
+                RetroTopAction(text = "刷新", onClick = onRefresh)
             },
         )
         deck()
