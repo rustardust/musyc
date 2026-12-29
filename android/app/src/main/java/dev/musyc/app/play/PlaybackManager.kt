@@ -34,10 +34,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 enum class PlayMode(val label: String) {
-    Sequential("顺序"),
-    ListLoop("循环"),
-    Single("单曲"),
-    Shuffle("随机"),
+    Sequential("列表播放"),
+    ListLoop("循环播放"),
+    Single("单曲循环"),
+    Shuffle("随机播放"),
 }
 
 data class PlaybackUiState(
@@ -218,7 +218,7 @@ object PlaybackManager {
         }
     }
 
-    /** auto=true 表示由播放结束触发：单曲重播、顺序模式播完即停。 */
+    /** auto=true 表示由播放结束触发：单曲循环、列表播放模式播完即停。 */
     fun next(auto: Boolean = false) {
         val st = _state.value
         if (st.queue.isEmpty()) return

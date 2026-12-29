@@ -23,7 +23,7 @@ cd android
 ./gradlew :app:assembleRelease   # uses android/keystore.properties when present
 ```
 
-APKs: `app/build/outputs/apk/debug/app-debug.apk` and `app/build/outputs/apk/release/app-release.apk`. Current version: **0.5.11 (versionCode 23)**.
+APKs: `app/build/outputs/apk/debug/app-debug.apk` and `app/build/outputs/apk/release/app-release.apk`. Current version: **0.5.12 (versionCode 24)**.
 
 ## Notes
 

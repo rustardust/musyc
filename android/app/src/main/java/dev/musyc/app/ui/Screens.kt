@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -22,7 +23,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Search
@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +60,7 @@ import dev.musyc.app.ui.theme.Ink
 import dev.musyc.app.ui.theme.Muted
 import dev.musyc.app.ui.theme.Paper
 import dev.musyc.app.ui.theme.PixelFontFamily
+import kotlinx.coroutines.launch
 
 @Composable
 fun SongsScreen(
@@ -71,7 +73,6 @@ fun SongsScreen(
     onPlay: (Int) -> Unit,
     onRefresh: () -> Unit = {},
     onTagAll: () -> Unit = {},
-    onTagOne: ((Song) -> Unit)? = null,
     onDelete: ((Song) -> Unit)? = null,
     deck: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -185,19 +186,6 @@ fun SongsScreen(
             ) {
                 itemsIndexed(state.songs) { index, song ->
                     SongRow(song, index, playing = song.key == playingKey, onClick = { onPlay(index) }) {
-                        if (onTagOne != null) {
-                            IconButton(
-                                onClick = { onTagOne(song) },
-                                modifier = Modifier.size(32.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.AutoFixHigh,
-                                    contentDescription = "补全标签",
-                                    tint = Muted,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
                         if (onDelete != null) {
                             IconButton(
                                 onClick = { onDelete(song) },
@@ -221,6 +209,7 @@ fun SongsScreen(
 @Composable
 fun SearchScreen(
     state: SearchUiState,
+    listState: LazyListState,
     playingKey: String?,
     onBack: () -> Unit,
     onSearch: (String, SearchMode) -> Unit,
@@ -234,11 +223,16 @@ fun SearchScreen(
     val mode = state.mode
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    val submitSearch = {
+    val scope = rememberCoroutineScope()
+    val runSearch: (String, SearchMode) -> Unit = { rawQuery, nextMode ->
         keyboard?.hide()
         focusManager.clearFocus()
-        onSearch(text.trim(), mode)
+        if (listState.firstVisibleItemIndex != 0 || listState.firstVisibleItemScrollOffset != 0) {
+            scope.launch { listState.scrollToItem(0) }
+        }
+        onSearch(rawQuery.trim(), nextMode)
     }
+    val submitSearch = { runSearch(text, mode) }
     Column(modifier.fillMaxSize()) {
         RetroTopBar(
             title = "搜索",
@@ -297,9 +291,7 @@ fun SearchScreen(
                             },
                             onClick = {
                                 menuOpen = false
-                                keyboard?.hide()
-                                focusManager.clearFocus()
-                                onSearch(text.trim(), item)
+                                runSearch(text, item)
                             },
                         )
                     }
@@ -392,6 +384,7 @@ fun SearchScreen(
             }
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize(),
+                state = listState,
                 contentPadding = PaddingValues(bottom = 24.dp),
             ) {
                 if (state.loading) {

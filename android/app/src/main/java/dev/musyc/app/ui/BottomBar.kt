@@ -1,7 +1,6 @@
 package dev.musyc.app.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.musyc.app.ui.theme.Amber
@@ -75,14 +73,6 @@ fun MusycBottomBar(
                         .weight(1f)
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(6.dp))
-                        .background(if (active) Color(0xFF34271E) else Color.Transparent)
-                        .then(
-                            if (active) {
-                                Modifier.border(1.dp, Amber.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
-                            } else {
-                                Modifier
-                            },
-                        )
                         .clickable { onSelect(tab) }
                         .padding(vertical = 3.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -99,7 +89,6 @@ fun MusycBottomBar(
                         text = tab.label,
                         color = tint,
                         fontFamily = PixelFontFamily,
-                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                         fontSize = 10.sp,
                         maxLines = 1,
                     )

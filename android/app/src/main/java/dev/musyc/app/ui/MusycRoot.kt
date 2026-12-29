@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -81,6 +82,7 @@ fun MusycRoot(vm: AppViewModel) {
     val customSources by vm.customSources.collectAsState()
     val update by vm.update.collectAsState()
     val scanning by vm.localScanning.collectAsState()
+    val searchListState = rememberLazyListState()
 
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -262,6 +264,7 @@ fun MusycRoot(vm: AppViewModel) {
                     )
                     Screen.Search -> SearchScreen(
                         state = search,
+                        listState = searchListState,
                         playingKey = player.song?.key,
                         onBack = { vm.back() },
                         onSearch = vm::search,
@@ -301,7 +304,6 @@ fun MusycRoot(vm: AppViewModel) {
                             onPlay = { index -> vm.play(songs.songs, index) },
                             onRefresh = { vm.refreshCurrent(context) },
                             onTagAll = { vm.tagSongs(context, songs.songs) },
-                            onTagOne = if (local) { song -> vm.tagSongs(context, listOf(song)) } else null,
                             onDelete = if (recent) vm::deleteRecent else null,
                             deck = deck,
                         )
