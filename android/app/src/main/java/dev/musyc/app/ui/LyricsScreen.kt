@@ -46,8 +46,6 @@ fun LyricsScreen(
     lyric: Lyric?,
     loading: Boolean,
     positionMs: Long,
-    title: String = "",
-    artist: String = "",
     onBack: (() -> Unit)? = null,
     onRequestTranslation: () -> Unit = {},
     deck: @Composable () -> Unit = {},
@@ -64,8 +62,8 @@ fun LyricsScreen(
             .background(Color.Transparent),
     ) {
         RetroTopBar(
-            title = title.ifBlank { "歌词" },
-            eyebrow = artist.ifBlank { "LYRICS" },
+            title = "Lyrics",
+            eyebrow = "MUSYC",
             titleFontFamily = PixelFontFamily,
             eyebrowFontFamily = PixelFontFamily,
             onBack = onBack,
@@ -105,8 +103,7 @@ fun LyricsScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp)
-                .metalPanel(radius = 12.dp)
-                .background(Color.Black.copy(alpha = 0.30f)),
+                .metalPanel(radius = 12.dp),
         ) {
             when {
                 loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -195,16 +192,14 @@ private fun PlainLyrics(plain: String) {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(start = 22.dp, end = 22.dp, top = 12.dp, bottom = 24.dp),
+            .padding(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 24.dp),
     ) {
-        Eyebrow(text = "LYRICS · TEXT", color = Amber, size = 9)
         Text(
             text = plain,
             color = Paper.copy(alpha = 0.9f),
             fontFamily = PixelFontFamily,
             fontSize = 15.sp,
             lineHeight = 30.sp,
-            modifier = Modifier.padding(top = 10.dp),
         )
     }
 }

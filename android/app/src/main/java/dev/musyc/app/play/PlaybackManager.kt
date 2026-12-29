@@ -30,6 +30,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 
 enum class PlayMode(val label: String) {
     Sequential("顺序"),
@@ -70,6 +72,7 @@ object PlaybackManager {
     private var started = false
     private lateinit var prefs: android.content.SharedPreferences
     private var sleepDeadline: Long? = null
+    private var lastProgressSave = 0L
 
     fun init(context: Context) {
         if (started) return
@@ -150,22 +153,32 @@ object PlaybackManager {
             override fun seekToPreviousMediaItem() = PlaybackManager.previous()
             override fun seekToNextMediaItem() = PlaybackManager.next()
         }
+        restoreSession()
         scope.launch {
             while (true) {
                 delay(500)
                 val st = _state.value
-                val pos = if (player.currentMediaItem != null) player.currentPosition else 0L
-                val dur = if (player.duration > 0) player.duration else st.durationMs
+                val hasItem = player.currentMediaItem != null
+                val pos = if (hasItem) player.currentPosition else st.positionMs
+                val dur = if (hasItem && player.duration > 0) player.duration else st.durationMs
                 val left = sleepDeadline?.let { (it - SystemClock.elapsedRealtime()).coerceAtLeast(0) }
                 if (left != null && left <= 0) {
                     sleepDeadline = null
                     player.pause()
                     _state.update { it.copy(message = "定时结束", sleepLeftMs = null) }
+                    saveProgress()
                 } else if (left != null && st.sleepLeftMs != left) {
                     _state.update { it.copy(sleepLeftMs = left) }
                 }
                 if (pos != st.positionMs || dur != st.durationMs) {
                     _state.update { it.copy(positionMs = pos, durationMs = dur) }
+                }
+                if (hasItem) {
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - lastProgressSave >= 1_500L) {
+                        lastProgressSave = now
+                        saveProgress(pos)
+                    }
                 }
             }
         }
@@ -173,20 +186,35 @@ object PlaybackManager {
 
     fun play(queue: List<Song>, index: Int) {
         if (queue.isEmpty() || index !in queue.indices) return
-        _state.update { it.copy(queue = queue, index = index, song = queue[index]) }
-        load(index)
+        _state.update {
+            it.copy(
+                queue = queue,
+                index = index,
+                song = queue[index],
+                positionMs = 0,
+                durationMs = queue[index].durationMs,
+            )
+        }
+        saveSession(queue, index, queue[index], 0L)
+        load(index, autoPlay = true, startMs = 0L)
     }
 
     fun toggle() {
         val st = _state.value
         if (st.song == null) {
-            if (st.queue.isNotEmpty()) load(st.index.coerceAtLeast(0)) else return
+            if (st.queue.isNotEmpty()) load(st.index.coerceAtLeast(0), autoPlay = true, startMs = 0L)
+            return
+        }
+        // 恢复失败或尚未准备媒体时，从保存的歌曲与进度重新加载。
+        if (player.currentMediaItem == null) {
+            load(st.index.coerceAtLeast(0), autoPlay = true, startMs = st.positionMs)
             return
         }
         if (!player.isPlaying) {
             player.play()
         } else {
             player.pause()
+            saveProgress()
         }
     }
 
@@ -206,6 +234,7 @@ object PlaybackManager {
                 if (auto && st.index == size - 1) {
                     player.pause()
                     _state.update { it.copy(playing = false, message = "队列结束") }
+                    saveProgress()
                     return
                 }
                 (st.index + 1) % size
@@ -232,7 +261,10 @@ object PlaybackManager {
     }
 
     fun seekTo(ms: Long) {
-        if (player.currentMediaItem != null) player.seekTo(ms.coerceAtLeast(0))
+        val target = ms.coerceAtLeast(0)
+        if (player.currentMediaItem != null) player.seekTo(target)
+        _state.update { it.copy(positionMs = target) }
+        saveProgress(target)
     }
 
     /** 对应 TUI 的 ←/→：±5 秒。 */
@@ -242,6 +274,7 @@ object PlaybackManager {
         val target = (player.currentPosition + deltaMs).coerceIn(0, duration.coerceAtLeast(0))
         player.seekTo(target)
         _state.update { it.copy(positionMs = target) }
+        saveProgress(target)
     }
 
     fun setVolume(value: Float) {
@@ -266,7 +299,111 @@ object PlaybackManager {
         _state.update { it.copy(message = null) }
     }
 
-    private fun load(index: Int) {
+    /** 立即落盘当前歌曲、队列和进度；Activity 退到后台 / 服务销毁前调用。 */
+    fun flush() {
+        if (!started) return
+        val st = _state.value
+        val pos = if (::player.isInitialized && player.currentMediaItem != null) {
+            player.currentPosition
+        } else {
+            st.positionMs
+        }
+        if (st.queue.isNotEmpty() && st.index in st.queue.indices) {
+            saveSession(st.queue, st.index, st.song, pos.coerceAtLeast(0L))
+        } else {
+            saveProgress(pos)
+        }
+    }
+
+    private fun restoreSession() {
+        val raw = prefs.getString("queue_json", null) ?: return
+        val queue = runCatching {
+            val array = JSONArray(raw)
+            buildList {
+                for (i in 0 until array.length()) {
+                    songFromJson(array.getJSONObject(i))?.let(::add)
+                }
+            }
+        }.getOrNull().orEmpty()
+        if (queue.isEmpty()) return
+        val savedKey = prefs.getString("song_key", null)
+        val savedIndex = prefs.getInt("queue_index", 0)
+        var index = if (savedKey != null) queue.indexOfFirst { it.key == savedKey } else -1
+        if (index !in queue.indices) index = savedIndex.coerceIn(0, queue.lastIndex)
+        val position = prefs.getLong("position_ms", 0L).coerceAtLeast(0L)
+        val song = queue[index]
+        _state.update {
+            it.copy(
+                queue = queue,
+                index = index,
+                song = song,
+                playing = false,
+                buffering = false,
+                positionMs = position,
+                durationMs = if (song.durationMs > 0) song.durationMs else it.durationMs,
+            )
+        }
+        load(index, autoPlay = false, startMs = position)
+    }
+
+    private fun saveSession(queue: List<Song>, index: Int, song: Song?, positionMs: Long) {
+        if (!::prefs.isInitialized) return
+        val array = JSONArray()
+        queue.forEach { array.put(songToJson(it)) }
+        prefs.edit()
+            .putString("queue_json", array.toString())
+            .putInt("queue_index", index)
+            .putString("song_key", song?.key)
+            .putLong("position_ms", positionMs.coerceAtLeast(0L))
+            .apply()
+    }
+
+    private fun saveProgress(positionMs: Long? = null) {
+        if (!::prefs.isInitialized) return
+        val st = _state.value
+        val pos = positionMs ?: if (::player.isInitialized && player.currentMediaItem != null) {
+            player.currentPosition
+        } else {
+            st.positionMs
+        }
+        prefs.edit()
+            .putLong("position_ms", pos.coerceAtLeast(0L))
+            .putString("song_key", st.song?.key)
+            .apply()
+    }
+
+    private fun songToJson(song: Song): JSONObject = JSONObject().apply {
+        put("id", song.id)
+        put("title", song.title)
+        put("artists", song.artists)
+        put("album", song.album)
+        put("durationMs", song.durationMs)
+        put("coverUrl", song.coverUrl ?: JSONObject.NULL)
+        put("source", song.source.name)
+        put("playUrl", song.playUrl ?: JSONObject.NULL)
+        put("lyricUrl", song.lyricUrl ?: JSONObject.NULL)
+        put("localUri", song.localUri ?: JSONObject.NULL)
+    }
+
+    private fun JSONObject.optNullableString(key: String): String? =
+        if (!has(key) || isNull(key)) null else optString(key).takeIf { it.isNotEmpty() }
+
+    private fun songFromJson(obj: JSONObject): Song? = runCatching {
+        Song(
+            id = obj.getString("id"),
+            title = obj.getString("title"),
+            artists = obj.optString("artists", ""),
+            album = obj.optString("album", ""),
+            durationMs = obj.optLong("durationMs", 0L),
+            coverUrl = obj.optNullableString("coverUrl"),
+            source = Source.valueOf(obj.getString("source")),
+            playUrl = obj.optNullableString("playUrl"),
+            lyricUrl = obj.optNullableString("lyricUrl"),
+            localUri = obj.optNullableString("localUri"),
+        )
+    }.getOrNull()
+
+    private fun load(index: Int, autoPlay: Boolean = true, startMs: Long = 0L) {
         loadJob?.cancel()
         val queue = _state.value.queue
         val song = queue.getOrNull(index) ?: return
@@ -275,6 +412,7 @@ object PlaybackManager {
             var tries = 0
             var cursor = index
             var current = song
+            var start = startMs.coerceAtLeast(0L)
             // 与 TUI 一致：连续失败超过 8 首就停下，避免整张 VIP 歌单被逐首跳过。
             while (tries < queue.size.coerceAtMost(8)) {
                 val resolved = withContext(Dispatchers.IO) { Repository.resolve(current) }
@@ -289,21 +427,25 @@ object PlaybackManager {
                     val uri = if (current.source == Source.LOCAL) current.localUri else resolved.playUrl
                     player.setMediaItem(buildItem(resolved, uri!!))
                     player.prepare()
-                    player.play()
+                    if (start > 0L) player.seekTo(start)
+                    if (autoPlay) player.play()
                     _state.update {
                         it.copy(
+                            queue = queue,
                             song = resolved,
                             index = cursor,
                             buffering = false,
-                            playing = true,
-                            positionMs = 0,
+                            playing = autoPlay,
+                            positionMs = start,
                         )
                     }
+                    saveSession(queue, cursor, resolved, start)
                     return@launch
                 }
                 tries++
                 cursor = (cursor + 1) % queue.size
                 current = queue[cursor]
+                start = 0L
             }
             _state.update { it.copy(buffering = false, playing = false, message = "无可播放") }
         }

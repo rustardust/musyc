@@ -47,7 +47,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -61,8 +60,6 @@ import dev.musyc.app.ui.theme.Amber
 import dev.musyc.app.ui.theme.Ink
 import dev.musyc.app.ui.theme.Muted
 import dev.musyc.app.ui.theme.Paper
-import dev.musyc.app.ui.theme.ScreenBottom
-import dev.musyc.app.ui.theme.ScreenTop
 import dev.musyc.app.ui.theme.PixelFontFamily
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -221,11 +218,7 @@ fun MusycRoot(vm: AppViewModel) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(ScreenTop, Ink, ScreenBottom),
-                ),
-            ),
+            .background(Ink),
     ) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
@@ -317,8 +310,6 @@ fun MusycRoot(vm: AppViewModel) {
                         lyric = lyrics,
                         loading = lyricsLoading,
                         positionMs = player.positionMs,
-                        title = player.song?.title.orEmpty(),
-                        artist = player.song?.artists.orEmpty(),
                         onBack = { vm.back() },
                         onRequestTranslation = vm::requestTranslation,
                         deck = deck,

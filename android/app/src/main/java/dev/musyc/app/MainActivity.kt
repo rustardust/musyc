@@ -13,6 +13,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.musyc.app.play.PlaybackManager
 import dev.musyc.app.play.PlaybackService
 import dev.musyc.app.ui.AppViewModel
 import dev.musyc.app.ui.MusycRoot
@@ -43,5 +44,10 @@ class MainActivity : ComponentActivity() {
                 MusycRoot(vm)
             }
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        PlaybackManager.flush()
     }
 }

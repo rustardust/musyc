@@ -80,6 +80,8 @@ import dev.musyc.app.ui.theme.Amber
 import dev.musyc.app.ui.theme.Ink
 import dev.musyc.app.ui.theme.Muted
 import dev.musyc.app.ui.theme.Orange
+import dev.musyc.app.ui.theme.PanelEdge
+import dev.musyc.app.ui.theme.PanelFill
 import dev.musyc.app.ui.theme.Paper
 import dev.musyc.app.ui.theme.PixelFontFamily
 import kotlinx.coroutines.delay
@@ -112,27 +114,21 @@ fun Modifier.metalPanel(radius: Dp = 10.dp): Modifier = this
     .drawWithCache {
         val corner = CornerRadius(radius.toPx())
         val grain = ShaderBrush(ImageShader(grainTile, TileMode.Repeated, TileMode.Repeated))
-        val fill = Brush.verticalGradient(
-            colors = listOf(Color(0xFF303233), Color(0xFF141617), Color(0xFF232425)),
-        )
-        val edge = Brush.verticalGradient(
-            colors = listOf(Color(0xFF787975), Color(0xFF0B0C0C), Color(0xFF454641)),
-        )
         val stroke = 2.dp.toPx()
         val inner = 4.dp.toPx()
         onDrawWithContent {
-            drawRoundRect(brush = fill, cornerRadius = corner)
-            drawRect(brush = grain, alpha = 0.65f)
+            drawRoundRect(color = PanelFill, cornerRadius = corner)
+            drawRect(brush = grain, alpha = 0.55f)
             drawContent()
             drawRoundRect(
-                brush = edge,
+                color = PanelEdge,
                 topLeft = Offset(stroke / 2, stroke / 2),
                 size = Size(size.width - stroke, size.height - stroke),
                 cornerRadius = corner,
                 style = Stroke(width = stroke),
             )
             drawRoundRect(
-                color = Color.Black.copy(alpha = 0.7f),
+                color = Color.Black.copy(alpha = 0.45f),
                 topLeft = Offset(inner, inner),
                 size = Size(size.width - inner * 2, size.height - inner * 2),
                 cornerRadius = CornerRadius((radius - 2.dp).toPx().coerceAtLeast(0f)),
@@ -467,15 +463,6 @@ fun CassetteArt(
                 )
             }
         }
-        // Subtle glass highlight along the top edge.
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(horizontal = 24.dp, vertical = 2.dp)
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(Color.White.copy(alpha = 0.12f)),
-        )
     }
 }
 

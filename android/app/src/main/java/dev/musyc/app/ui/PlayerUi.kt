@@ -146,18 +146,17 @@ private fun CompactPlayerPanel(
             StatusLamp(active = active, buffering = state.buffering)
             Spacer(Modifier.width(8.dp))
             Eyebrow(
-                text = when {
-                    state.buffering -> "PORTABLE DECK · BUFFERING"
-                    hasSong -> "NOW PLAYING · ${state.mode.label}"
-                    else -> "PORTABLE DECK · READY"
-                },
-                color = if (hasSong) Amber else Muted,
+                text = deckStatusLabel(
+                    hasSong = hasSong,
+                    playing = state.playing,
+                    buffering = state.buffering,
+                    modeLabel = state.mode.label,
+                ),
+                color = deckStatusColor(hasSong = hasSong, playing = state.playing, buffering = state.buffering),
                 size = 9,
             )
             Spacer(Modifier.weight(1f))
             MoreMenu(
-                onMode = onMode,
-                modeLabel = state.mode.label,
                 onQueue = onQueue,
                 onDownload = onDownload,
                 onSleep = onSleep,
@@ -321,14 +320,17 @@ private fun WidePlayerPanel(
                     StatusLamp(active = active, buffering = state.buffering)
                     Spacer(Modifier.width(8.dp))
                     Eyebrow(
-                        text = if (hasSong) "NOW PLAYING · ${state.mode.label}" else "PORTABLE DECK · READY",
-                        color = if (hasSong) Amber else Muted,
+                        text = deckStatusLabel(
+                            hasSong = hasSong,
+                            playing = state.playing,
+                            buffering = state.buffering,
+                            modeLabel = state.mode.label,
+                        ),
+                        color = deckStatusColor(hasSong = hasSong, playing = state.playing, buffering = state.buffering),
                         size = 9,
                     )
                     Spacer(Modifier.weight(1f))
                     MoreMenu(
-                        onMode = onMode,
-                        modeLabel = state.mode.label,
                         onQueue = onQueue,
                         onDownload = onDownload,
                         onSleep = onSleep,
@@ -422,6 +424,20 @@ private fun WidePlayerPanel(
     }
 }
 
+private fun deckStatusLabel(hasSong: Boolean, playing: Boolean, buffering: Boolean, modeLabel: String): String = when {
+    buffering -> "PORTABLE DECK · BUFFERING"
+    !hasSong -> "PORTABLE DECK · READY"
+    playing -> "NOW PLAYING · $modeLabel"
+    else -> "PAUSE · $modeLabel"
+}
+
+private fun deckStatusColor(hasSong: Boolean, playing: Boolean, buffering: Boolean): Color = when {
+    !hasSong -> Muted
+    buffering -> Amber
+    playing -> Amber
+    else -> Paper
+}
+
 @Composable
 fun StatusLamp(active: Boolean, buffering: Boolean = false) {
     Box(
@@ -485,8 +501,6 @@ private fun LyricsButton(
 
 @Composable
 fun MoreMenu(
-    onMode: () -> Unit,
-    modeLabel: String,
     onQueue: () -> Unit,
     onDownload: () -> Unit,
     onSleep: () -> Unit,
@@ -518,14 +532,6 @@ fun MoreMenu(
             containerColor = Color(0xFF151617),
             shape = RoundedCornerShape(9.dp),
         ) {
-            DropdownMenuItem(
-                text = { Text("播放模式 · $modeLabel", color = Paper, fontSize = 13.sp) },
-                leadingIcon = { Icon(modeIcon(PlayMode.ListLoop), contentDescription = null, tint = Amber, modifier = Modifier.size(18.dp)) },
-                onClick = {
-                    open = false
-                    onMode()
-                },
-            )
             DropdownMenuItem(
                 text = { Text("播放列表", color = Paper, fontSize = 13.sp) },
                 leadingIcon = { Icon(Icons.Default.QueueMusic, contentDescription = null, tint = Amber, modifier = Modifier.size(18.dp)) },

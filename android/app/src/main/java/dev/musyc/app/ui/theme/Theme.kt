@@ -17,16 +17,17 @@ import dev.musyc.app.R
 
 // Visual language adapted from Sublaky (MIT License, Copyright (c) 2026 Sublaky contributors)
 // https://github.com/pelikano3491/sublaky
-val Ink = Color(0xFF0B0C0D)
-val Paper = Color(0xFFE5DDCF)
-val Amber = Color(0xFFFF903F)
-val Muted = Color(0xFFA4A29C)
-val Orange = Color(0xFFCF653B)
-val PanelEdge = Color(0xFF4B4C48)
-val ScreenTop = Color(0xFF1E2021)
-val ScreenBottom = Color(0xFF090A0B)
-val SurfaceDark = Color(0xFF191A1B)
-val SurfaceVariantDark = Color(0xFF242526)
+val Ink = Color(0xFF111213)
+val Paper = Color(0xFFEEE6D8)
+val Amber = Color(0xFFFF9A4D)
+val Muted = Color(0xFFB5B2AB)
+val Orange = Color(0xFFD9774A)
+val PanelEdge = Color(0xFF5D5F5A)
+val PanelFill = Color(0xFF252728)
+val ScreenTop = Color(0xFF252728)
+val ScreenBottom = Color(0xFF121314)
+val SurfaceDark = Color(0xFF1D1F20)
+val SurfaceVariantDark = Color(0xFF2A2C2D)
 
 /** 内置像素字体：寒蝉点阵体 ChillBitmap 16px（OFL-1.1，基于 Unifont 的繁简/CJK 全覆盖）。 */
 val PixelFontFamily = FontFamily(Font(R.font.chill_bitmap))

@@ -5,8 +5,10 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
@@ -28,6 +30,8 @@ object UnblockApi {
 
     private const val UA_KUWO = "okhttp/3.10.0"
     private const val UA_MIGU = "Android_migu"
+    private const val UA_BODIAN = "Dart/2.19 (dart:io)"
+    private val bodianDevId = java.util.concurrent.ThreadLocalRandom.current().nextLong(100_000_000_000L).toString()
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(8, TimeUnit.SECONDS)
@@ -85,16 +89,53 @@ object UnblockApi {
 
     private fun kuwoFamily(song: Song): AudioSource? {
         for (hit in kuwoCandidates(song)) {
-            val kuwoUrl = kuwoAntiserver(hit.id) ?: continue
+            // UNM 默认源里的 “bodian” 就是酷我新版 API；旧 antiserver 对部分版权曲
+            // 只返回 11 秒提示音（588957081.mp3），所以优先走 bd-api，失败再回退。
+            val bodian = kuwoBodian(hit.id)
+            val kuwoUrl = bodian?.first ?: kuwoAntiserver(hit.id) ?: continue
             if (!isUsableAudio(kuwoUrl, song.durationMs)) continue
             return AudioSource(
                 url = kuwoUrl,
                 provider = "解灰·酷我",
-                br = 128_000,
+                br = bodian?.second ?: 128_000,
                 format = formatFromUrl(kuwoUrl),
             )
         }
         return null
+    }
+
+    /** 与 UNM 的 bodian 源一致：酷我 bd-api 签名 + 广告接口放行，返回真实直链。 */
+    private fun kuwoBodian(musicId: String): Pair<String, Int>? {
+        val timestamp = System.currentTimeMillis()
+        val path = "/api/play/music/v2/audioUrl"
+        val base = "http://bd-api.kuwo.cn$path?&br=320kmp3&musicId=$musicId"
+        val query = "&br=320kmp3&musicId=$musicId&timestamp=$timestamp"
+        val sorted = query.filter { it.isLetterOrDigit() }.toCharArray().sorted().joinToString("")
+        val sign = md5("kuwotest$sorted$path")
+        val headers = mapOf(
+            "user-agent" to UA_BODIAN,
+            "plat" to "ar",
+            "channel" to "aliopen",
+            "devid" to bodianDevId,
+            "ver" to "3.9.0",
+            "X-Forwarded-For" to "1.0.1.114",
+        )
+        // 第一次请求放行广告校验；失败也不阻塞直链请求。
+        postText(
+            "http://bd-api.kuwo.cn/api/service/advert/watch?uid=-1&token=&timestamp=1724306124436" +
+                "&sign=15a676d66285117ad714e8c8371691da",
+            """{"type":5,"subType":5,"musicId":0,"adToken":""}""",
+            headers + mapOf(
+                "qimei36" to "1e9970cbcdc20a031dee9f37100017e1840e",
+                "content-type" to "application/json; charset=utf-8",
+            ),
+        )
+        val json = getJson("$base&timestamp=$timestamp&sign=$sign", headers) ?: return null
+        val data = json.optJSONObject("data") ?: return null
+        val url = data.optString("audioUrl")
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return null
+        val br = data.optInt("bitrate").let { if (it > 0) it * 1000 else 320_000 }
+        return url to br
     }
 
     private fun kuwoCandidates(song: Song): List<Hit> {
@@ -158,8 +199,7 @@ object UnblockApi {
         val searchUrl = "https://c.musicapp.migu.cn/v1.0/content/search_all.do?$query"
         val json = getJson(searchUrl, headers) ?: return null
         val result = json.optJSONObject("songResultData")?.optJSONArray("result") ?: return null
-        val first = result.optJSONObject(0) ?: return null
-        val id = first.optString("id").takeIf { it.isNotBlank() } ?: return null
+        val id = selectMiguId(song, result) ?: return null
 
         // 与 UNM 默认（未开启 FLAC）一致：先 HQ，再 PQ。
         for (fmt in listOf("HQ", "PQ")) {
@@ -190,6 +230,52 @@ object UnblockApi {
             }
         }
         return null
+    }
+
+    /** 咪咕搜索常把翻唱/无关曲排在前面，必须先按标题和歌手筛选，避免播错歌。 */
+    private fun selectMiguId(song: Song, result: JSONArray): String? {
+        val wantTitle = normalizeTitle(song.title)
+        if (wantTitle.isEmpty()) return null
+        for (i in 0 until result.length()) {
+            val o = result.optJSONObject(i) ?: continue
+            val id = o.optString("id")
+            if (id.isBlank()) continue
+            if (normalizeTitle(o.optString("name")) != wantTitle) continue
+            val singers = o.optJSONArray("singers")?.let { arr ->
+                (0 until arr.length()).mapNotNull {
+                    arr.optJSONObject(it)?.optString("name")?.takeIf(String::isNotBlank)
+                }
+            }.orEmpty()
+            if (artistsMatch(song.artists, singers)) return id
+        }
+        return null
+    }
+
+    private fun normalizeTitle(text: String): String {
+        val sb = StringBuilder()
+        var depth = 0
+        for (ch in text.lowercase(Locale.US)) {
+            when (ch) {
+                '(', '（', '[', '【' -> depth++
+                ')', '）', ']', '】' -> if (depth > 0) depth--
+                else -> if (depth == 0 && ch.isLetterOrDigit()) sb.append(ch)
+            }
+        }
+        return sb.toString()
+    }
+
+    private fun normalizeName(text: String): String =
+        text.lowercase(Locale.US).filter { it.isLetterOrDigit() }
+
+    private fun artistsMatch(wanted: String, candidates: List<String>): Boolean {
+        val want = wanted.split('/', '&', ',', '、', ';')
+            .map { normalizeName(it) }
+            .filter { it.isNotEmpty() }
+        if (want.isEmpty()) return true
+        val have = candidates.flatMap { candidate ->
+            candidate.split('/', '&', ',', '、', ';').map { normalizeName(it) }
+        }.filter { it.isNotEmpty() }
+        return want.any { w -> have.any { h -> h == w || h.contains(w) || w.contains(h) } }
     }
 
     // ---------- 酷狗 ----------
@@ -307,6 +393,19 @@ object UnblockApi {
 
     private fun getText(url: String, headers: Map<String, String> = emptyMap()): String? {
         val builder = Request.Builder().url(url).get()
+        headers.forEach { (k, v) -> builder.header(k, v) }
+        return try {
+            client.newCall(builder.build()).execute().use { resp ->
+                if (!resp.isSuccessful) null else resp.body?.string()
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun postText(url: String, body: String, headers: Map<String, String>): String? {
+        val builder = Request.Builder().url(url)
+            .post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
         headers.forEach { (k, v) -> builder.header(k, v) }
         return try {
             client.newCall(builder.build()).execute().use { resp ->

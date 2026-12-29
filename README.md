@@ -81,14 +81,14 @@ Both clients work without an account. Put on a playlist, let it play, and keep t
   - **Embedded lyrics** in local audio files are read and shown on the lyrics screen.
 - **Downloads**: save the current track to `Music/musyc/` and embed title, artist, album, cover and timestamped LRC lyrics (ID3 for MP3, Vorbis Comment/PICTURE for FLAC). StreetVoice HLS streams are not downloadable.
 - **Netease unblocking** (built in, no ads): tries Kuwo, Migu and Kugou alternatives, then falls back to the official 30-second preview.
-- **Playback & system integration**: background playback via Media3, notification/lock-screen/Quick Settings media card with artwork, play/pause/previous/next controls, queue, four play modes (order, list loop, single, shuffle), seek, sleep timer (15/30/45/60/90 minutes), and automatic skipping of unplayable tracks.
+- **Playback & system integration**: background playback via Media3, notification/lock-screen/Quick Settings media card with artwork, play/pause/previous/next controls, queue, four play modes (order, list loop, single, shuffle), seek, sleep timer (15/30/45/60/90 minutes), automatic restore of the last track, queue and position after a restart, and automatic skipping of unplayable tracks.
 - **Privacy & copyright dialog**: shown on first launch; it explains local storage, permissions, network requests and copyright before you continue. Declining exits the app.
 - **Update check**: on startup the app queries the latest GitHub Release and, if a newer version exists, shows update notes with a button that opens the APK download link in the browser.
 - **Built-in retro pixel UI**: uses the bundled ChillBitmap 16px font throughout, with extra line spacing for readability.
 
 #### Android installation & build
 
-- Download the latest APK from [Releases](https://github.com/rustardust/musyc/releases/latest) — current release: **`musyc-0.5.10.apk`**.
+- Download the latest APK from [Releases](https://github.com/rustardust/musyc/releases/latest) — current release: **`musyc-0.5.11.apk`**.
 - Enable “Install unknown apps” for your browser/file manager and install it.
 - Starting with **0.4.7** the app uses a new signing key. If you have an older build signed with the previous key (e.g. 0.4.5), uninstall it first.
 - Build from source (requires JDK 21 and Android SDK platform 35):
@@ -100,7 +100,7 @@ cd android
 ./gradlew :app:assembleRelease    # release APK (uses android/keystore.properties if present)
 ```
 
-Outputs are written to `android/app/build/outputs/apk/debug/app-debug.apk` and `android/app/build/outputs/apk/release/app-release.apk`. Current version: **0.5.10 (versionCode 22)**.
+Outputs are written to `android/app/build/outputs/apk/debug/app-debug.apk` and `android/app/build/outputs/apk/release/app-release.apk`. Current version: **0.5.11 (versionCode 23)**.
 
 ## Desktop installation
 

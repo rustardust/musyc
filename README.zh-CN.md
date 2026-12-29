@@ -81,14 +81,14 @@ musyc 不是大而全的曲库搜索引擎，而是围绕「选一张歌单听�
   - 本地播放会读取音频文件内嵌的歌词。
 - **下载**：将当前歌曲保存到 `Music/musyc/`，写入标题、歌手、专辑、封面与带时间戳的 LRC 歌词（MP3 使用 ID3，FLAC 使用 Vorbis Comment / PICTURE）。街声是 HLS 流，暂不支持离线下载。
 - **网易云解灰**（内置原生实现，不用看广告）：依次尝试酷我、咪咕、酷狗，仍失败时回退官方 30 秒试听。
-- **播放与系统集成**：Media3 后台播放、通知栏 / 锁屏 / 快捷设置媒体卡片（含封面与播放控制）、播放队列、顺序 / 列表循环 / 单曲 / 随机四种模式、进度拖动、定时关闭（15 / 30 / 45 / 60 / 90 分钟）、不可播放自动跳过。
+- **播放与系统集成**：Media3 后台播放、通知栏 / 锁屏 / 快捷设置媒体卡片（含封面与播放控制）、播放队列、顺序 / 列表循环 / 单曲 / 随机四种模式、进度拖动、定时关闭（15 / 30 / 45 / 60 / 90 分钟）、重启后自动恢复上次歌曲 / 队列 / 进度、不可播放自动跳过。
 - **隐私与版权说明**：首次启动展示隐私政策与版权说明，说明本地存储、权限用途、网络请求与版权提示；选择不同意会退出应用。
 - **更新检查**：每次启动在后台查询 GitHub Releases 最新版本；发现新版本时弹出更新说明，点「下载更新」用浏览器打开 APK 地址。
 - **复古点阵界面**：全局使用内置的寒蝉点阵体 ChillBitmap 16px（OFL-1.1），并针对点阵字形调整了行距。
 
 #### Android 安装与构建
 
-- 从 [Releases](https://github.com/rustardust/musyc/releases/latest) 下载最新安装包（当前发布：**`musyc-0.5.10.apk`**）。
+- 从 [Releases](https://github.com/rustardust/musyc/releases/latest) 下载最新安装包（当前发布：**`musyc-0.5.11.apk`**）。
 - 在手机上允许「安装未知来源应用」后安装。
 - 从 **0.4.7** 起更换了签名密钥；如果已安装使用旧签名的版本（例如 0.4.5），需要先卸载旧版。
 - 源码构建需要 JDK 21 与 Android SDK platform 35：
@@ -100,7 +100,7 @@ cd android
 ./gradlew :app:assembleRelease    # Release APK（检测到 android/keystore.properties 时使用其签名）
 ```
 
-产物分别位于 `android/app/build/outputs/apk/debug/app-debug.apk` 与 `android/app/build/outputs/apk/release/app-release.apk`。当前版本：**0.5.10（versionCode 22）**。
+产物分别位于 `android/app/build/outputs/apk/debug/app-debug.apk` 与 `android/app/build/outputs/apk/release/app-release.apk`。当前版本：**0.5.11（versionCode 23）**。
 
 ## 桌面端安装
 
