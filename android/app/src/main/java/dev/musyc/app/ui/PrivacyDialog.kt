@@ -11,7 +11,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,7 +41,7 @@ fun PrivacyDialog(
                     color = Paper,
                     fontFamily = PixelFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 21.sp,
+                    fontSize = 22.sp,
                 )
             }
         },
@@ -91,20 +90,10 @@ fun PrivacyDialog(
             }
         },
         confirmButton = {
-            TextButton(
-                onClick = onAgree,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-            ) {
-                Text("同意并继续", color = Amber, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            }
+            RetroTopAction(text = "同意并继续", onClick = onAgree)
         },
         dismissButton = {
-            TextButton(
-                onClick = onDecline,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-            ) {
-                Text("不同意并退出", color = Muted, fontSize = 12.sp)
-            }
+            RetroTopAction(text = "不同意并退出", onClick = onDecline)
         },
     )
 }

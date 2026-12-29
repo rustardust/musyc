@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,13 +78,13 @@ private fun BrandRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(56.dp)
-            .padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 2.dp),
+            .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TapeMark(modifier = Modifier.size(27.dp), color = Amber)
         Spacer(Modifier.width(9.dp))
         Text(
-            text = "MUSYC",
+            text = " M u s y c",
             color = Paper,
             fontWeight = FontWeight.Black,
             fontSize = 22.sp,

@@ -660,11 +660,8 @@ fun SleepDialog(
                 SleepOption(text = "取消定时", onClick = { onPick(0) }, accent = false)
             }
         },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("关闭", color = Muted)
-            }
+        confirmButton = {
+            RetroTopAction(text = "关闭", onClick = onDismiss)
         },
     )
 }

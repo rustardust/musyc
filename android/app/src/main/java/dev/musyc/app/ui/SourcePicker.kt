@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -21,7 +21,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -131,20 +130,10 @@ fun SourcePickerDialog(
             }
         },
         confirmButton = {
-            TextButton(
-                onClick = onDismiss,
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-            ) {
-                Text("关闭", color = Paper, fontSize = 12.sp)
-            }
+            RetroTopAction(text = "关闭", onClick = onDismiss)
         },
         dismissButton = {
-            TextButton(
-                onClick = onImport,
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-            ) {
-                Text("导入 .toml", color = Amber, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            }
+            RetroTopAction(text = "导入 .toml", onClick = onImport)
         },
     )
 }
@@ -168,7 +157,7 @@ fun SourceManageDialog(
                 Eyebrow(text = "SOURCE", color = Amber, size = 9)
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    text = "歌单源",
+                    text = "歌单编辑",
                     color = Paper,
                     fontFamily = PixelFontFamily,
                     fontWeight = FontWeight.Bold,
@@ -217,7 +206,7 @@ fun SourceManageDialog(
                         }
                         if (added) {
                             Text(
-                                text = "已添加",
+                                text = "已收藏",
                                 color = Muted,
                                 fontSize = 11.sp,
                                 modifier = Modifier.padding(horizontal = 4.dp),
@@ -235,7 +224,7 @@ fun SourceManageDialog(
                             }
                         } else {
                             Text(
-                                text = "添加",
+                                text = "收藏",
                                 color = Amber,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -247,23 +236,13 @@ fun SourceManageDialog(
             }
         },
         confirmButton = {
-            TextButton(
-                onClick = onDismiss,
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-            ) {
-                Text("关闭", color = Paper, fontSize = 12.sp)
+            RetroTopAction(text = "关闭", onClick = onDismiss)
+        },
+        dismissButton = {
+            if (onImport != null) {
+                RetroTopAction(text = "导入 .toml", onClick = onImport)
             }
         },
-        dismissButton = if (onImport != null) {
-            {
-                TextButton(
-                    onClick = onImport,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                ) {
-                    Text("导入 .toml", color = Amber, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                }
-            }
-        } else null,
     )
 }
 
@@ -344,12 +323,7 @@ fun SourceDeleteDialog(
             }
         },
         confirmButton = {
-            TextButton(
-                onClick = onDismiss,
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-            ) {
-                Text("关闭", color = Paper, fontSize = 12.sp)
-            }
+            RetroTopAction(text = "关闭", onClick = onDismiss)
         },
     )
 }

@@ -88,7 +88,7 @@ musyc 不是大而全的曲库搜索引擎，而是围绕「选一张歌单听�
 
 #### Android 安装与构建
 
-- 从 [Releases](https://github.com/rustardust/musyc/releases/latest) 下载最新安装包（当前发布：**`musyc-0.6.0.apk`**）。
+- 从 [Releases](https://github.com/rustardust/musyc/releases/latest) 下载最新安装包（当前发布：**`musyc-0.6.1.apk`**）。
 - 在手机上允许「安装未知来源应用」后安装。
 - 从 **0.4.7** 起更换了签名密钥；如果已安装使用旧签名的版本（例如 0.4.5），需要先卸载旧版。
 - 源码构建需要 JDK 21 与 Android SDK platform 35：
@@ -100,7 +100,7 @@ cd android
 ./gradlew :app:assembleRelease    # Release APK（检测到 android/keystore.properties 时使用其签名）
 ```
 
-产物分别位于 `android/app/build/outputs/apk/debug/app-debug.apk` 与 `android/app/build/outputs/apk/release/app-release.apk`。当前版本：**0.6.0（versionCode 25）**。
+产物分别位于 `android/app/build/outputs/apk/debug/app-debug.apk` 与 `android/app/build/outputs/apk/release/app-release.apk`。当前版本：**0.6.1（versionCode 26）**。
 
 ## 桌面端安装
 

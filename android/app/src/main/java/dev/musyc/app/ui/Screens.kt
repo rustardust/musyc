@@ -1,6 +1,7 @@
 package dev.musyc.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,9 +16,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -67,6 +70,7 @@ import kotlinx.coroutines.launch
 fun SongsScreen(
     state: SongsUiState,
     playingKey: String?,
+    listState: LazyListState = rememberLazyListState(),
     canTag: Boolean = false,
     tagging: TagProgress? = null,
     onAddToSource: (() -> Unit)? = null,
@@ -156,8 +160,12 @@ fun SongsScreen(
             }
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize(),
+                state = listState,
                 contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
             ) {
+                if (state.loading) {
+                    item(key = "refreshing") { RetroLoading(text = "LOADING") }
+                }
                 itemsIndexed(state.songs) { index, song ->
                     SongRow(song, index, playing = song.key == playingKey, onClick = { onPlay(index) }) {
                         if (onDelete != null) {
@@ -395,6 +403,7 @@ fun SearchScreen(
 @Composable
 fun IndieScreen(
     state: IndieUiState,
+    listState: LazyListState,
     onBack: () -> Unit,
     onOpen: (Int) -> Unit,
     onRefresh: () -> Unit = {},
@@ -439,6 +448,7 @@ fun IndieScreen(
                 )
             }
             else -> LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp),
             ) {
@@ -461,6 +471,7 @@ fun LocalScreen(
     onScan: () -> Unit,
     onOpenFile: () -> Unit = {},
     onOpenM3u: () -> Unit = {},
+    scrollState: ScrollState = rememberScrollState(),
     deck: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -471,7 +482,7 @@ fun LocalScreen(
             onBack = onBack,
         )
         deck()
-        ScrollableColumn(Modifier.fillMaxSize()) {
+        ScrollableColumn(Modifier.fillMaxSize(), scrollState) {
             if (scanning) {
                 Box(
                     Modifier

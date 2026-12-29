@@ -25,7 +25,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -83,6 +85,10 @@ fun MusycRoot(vm: AppViewModel) {
     val update by vm.update.collectAsState()
     val scanning by vm.localScanning.collectAsState()
     val searchListState = rememberLazyListState()
+    val indieListState = rememberLazyListState()
+    val songsListStates = remember { mutableMapOf<String, LazyListState>() }
+    val recentListState = remember { LazyListState() }
+    val localScrollState = rememberScrollState()
 
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -252,6 +258,7 @@ fun MusycRoot(vm: AppViewModel) {
                     )
                     Screen.Indie -> IndieScreen(
                         state = indie,
+                        listState = indieListState,
                         onBack = { vm.back() },
                         onOpen = { index -> indie.playlists.getOrNull(index)?.let(vm::openIndiePlaylist) },
                         onRefresh = { vm.loadIndie(force = true) },
@@ -263,14 +270,19 @@ fun MusycRoot(vm: AppViewModel) {
                         onScan = { requestLocalScan() },
                         onOpenFile = { openAudio.launch(arrayOf("audio/*")) },
                         onOpenM3u = { openM3u.launch(arrayOf("*/*")) },
+                        scrollState = localScrollState,
                         deck = deck,
                     )
                     is Screen.Songs -> {
                         val local = screen.source == SongsSource.LOCAL
                         val recent = screen.source == SongsSource.RECENT
+                        val listState = remember(screen.key) {
+                            songsListStates.getOrPut(screen.key) { LazyListState() }
+                        }
                         SongsScreen(
                             state = songs,
                             playingKey = player.song?.key,
+                            listState = listState,
                             canTag = local,
                             tagging = if (local) tagging else null,
                             onAddToSource = if (screen.source == SongsSource.NETEASE_PLAYLIST) {
@@ -297,6 +309,7 @@ fun MusycRoot(vm: AppViewModel) {
                     Screen.Recent -> SongsScreen(
                         state = songs,
                         playingKey = player.song?.key,
+                        listState = recentListState,
                         onBack = { vm.back() },
                         onPlay = { index -> vm.play(songs.songs, index) },
                         onRefresh = { vm.refreshCurrent(context) },

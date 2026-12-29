@@ -494,6 +494,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _hiddenBuiltins.value = next
         promoteSourceToFirst(id)
         rebuildHomeAndLoad()
+        _messages.tryEmit("已收藏到唱机")
     }
 
     // ---------- 列表 ----------
@@ -592,7 +593,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         _messages.tryEmit("已刷新")
                     }
                 }
-                SongsSource.NETEASE_PLAYLIST -> Unit
+                SongsSource.NETEASE_PLAYLIST -> {
+                    val id = _songs.value.neteasePlaylist?.id
+                        ?: screen.key.takeIf { it.startsWith("netease:") }
+                            ?.removePrefix("netease:")
+                            ?.takeIf { it.isNotBlank() }
+                    if (id != null) {
+                        _songs.update { it.copy(loading = true, error = null) }
+                        viewModelScope.launch {
+                            runCatching { NeteaseApi.playlistSongs(id) }
+                                .onSuccess { list ->
+                                    _songs.update { s ->
+                                        s.copy(songs = list, loading = false, error = null)
+                                    }
+                                    _messages.tryEmit("已刷新")
+                                }
+                                .onFailure { e ->
+                                    _songs.update { it.copy(loading = false) }
+                                    _messages.tryEmit(friendly(e))
+                                }
+                        }
+                    }
+                }
             }
             Screen.Indie -> loadIndie(force = true)
             Screen.Home -> loadHome(force = true)
@@ -728,7 +750,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _customSources.value = sourceStore.custom()
         promoteSourceToFirst(def.id)
         rebuildHomeAndLoad()
-        _messages.tryEmit("已添加到歌单源")
+        _messages.tryEmit("已收藏到唱机")
     }
 
     /** 直接播放一条可访问的音频地址（M3U / 打开链接里的 http 条目）。 */
